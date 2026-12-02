@@ -11,3 +11,26 @@ footer{border-top:1px solid var(--line);color:#667466}footer>div{display:flex;ga
 @media(max-width:620px){.headerinner{min-height:63px}.brand{font-size:31px}.brand img{width:34px;height:34px}.bookmarks{width:38px;height:38px}.headerinner nav{background:#fffefa;position:fixed;inset:auto 0 0;z-index:5;display:grid;grid-template-columns:repeat(4,1fr);padding:5px 5px calc(5px + env(safe-area-inset-bottom));border-top:1px solid var(--line);gap:3px}.headerinner nav a{flex-direction:column;justify-content:center;gap:3px;font-size:12px;min-height:48px;padding:4px}.headerinner nav .ico{display:block;width:18px;height:18px}body{padding-bottom:calc(59px + env(safe-area-inset-bottom))}.breadcrumbs{min-height:44px}.hero{min-height:296px;padding:25px 20px;border-radius:16px}.herocopy{max-width:90%}.heroart{left:23%;background-position:49% center;opacity:.63;mask-image:linear-gradient(to right,transparent,#000 70%)}.hero h1{font-size:clamp(43px,9vw,54px);margin:18px 0}.hero .kicker{font-size:11px}.herometa{font-size:13px}.dashboard{display:flex;flex-direction:column;gap:20px;margin-top:22px}.resources,.sidecards{width:100%}.resources h2{margin-bottom:13px}.courseitem{min-height:76px}.daycard,.progresscard{padding:19px}.inner #matches .rows{grid-template-columns:1fr}.inner{padding-bottom:24px}.dayword{font-size:29px}main{padding-bottom:25px}.inner .detail .line{flex-wrap:wrap}}
 @media(max-width:370px){.headerinner,main,footer>div{padding-inline:13px}.hero{padding-inline:15px}.courseitem small{font-size:13px}}
 .examcard{margin-top:20px;padding:clamp(20px,4vw,36px);background:var(--paper);border:1px solid var(--line);border-top:4px solid var(--green);border-radius:16px}.examcard h2{margin:16px 0;font-size:clamp(25px,4vw,38px)}.examcard p{margin:10px 0}.examcard>.primary{margin-top:12px}.examnote{font-size:15px;line-height:1.55;color:var(--muted);max-width:76ch;margin-top:18px}.examcard .feedback .ico{margin-right:6px}
+
+@media (max-width: 620px) {
+  html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+  .hero { position: relative; overflow: hidden; min-height: 260px; }
+  .heroart { pointer-events: none; left: 18%; opacity: .52; }
+  .herocopy { width: 100%; max-width: 100%; }
+  .hero h1 { font-size: clamp(32px, 9.2vw, 52px); }
+  .headerinner nav { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .headerinner nav a { min-width: 0; padding-inline: 1px; }
+  .inner .rows, .optlist { grid-template-columns: minmax(0, 1fr); }
+  .inner .row, .inner .word, .inner .option { width: 100%; min-width: 0; text-align: left; }
+  .inner .row { display: grid; grid-template-columns: 38px minmax(0, 1fr) 16px; gap: 12px; align-items: center; padding: 14px; }
+  .inner .badgeicon { width: 38px; height: 38px; border-radius: 10px; }
+  .row .badgeicon .ico { width: 21px; height: 21px; }
+  .row .chev .ico { width: 16px; height: 16px; }
+  .row small, .courseitem small, .inner .word small { font-size: 14px; line-height: 1.4; }
+  .inner .word { padding: 14px 16px; }
+  .inner .word .latin { font-size: 22px; line-height: 1.2; }
+  .copy, .option > span, .examcard, .detail, .feedback { min-width: 0; overflow-wrap: anywhere; }
+  .examcard .line, .controls { flex-wrap: wrap; }
+  .inner .actions > button { min-height: 44px; }
+  .dashboard > *, .courseitem, .daycontent { min-width: 0; }
+}
