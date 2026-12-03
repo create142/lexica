@@ -4,7 +4,7 @@ try{ticket=JSON.parse(localStorage.getItem(examKey));}catch{ticket=null;}
 
 function storeTicket(){try{localStorage.setItem(examKey,JSON.stringify(ticket));}catch{}}
 function newTicket(){
-  closeMic();examMessage='';
+  stopAudio();closeMic();examMessage='';
   const deck=shuffle(WORDS).slice(0,15).map(w=>w.id);
   ticket={deck,total:5,answers:[],feedback:false,status:'active'};
   storeTicket();render();
@@ -42,6 +42,6 @@ function examPage(){
   }else{
     body=voiceControls()+(!capture&&!pendingVoice?button('Не знаю','exam-skip'):'');
   }
-  return head('Устный зачёт')+`<article class="examcard"><div class="line"><strong>Вопрос ${index+1} из ${total}</strong><span>Верно: ${correct} / 5</span></div>${meter(correct,5)}<div class="meta topgap">Скажите на латыни</div><h2>${esc(w.ru)}</h2>${body}</article><p class="examnote">${examRules}</p>`;
+  return head('Устный зачёт')+`<article class="examcard"><div class="line"><strong>Вопрос ${index+1} из ${total}</strong><span>Верно: ${correct} / 5</span></div>${meter(correct,5)}<div class="meta topgap">Скажите на латыни</div><h2>${esc(w.ru)}</h2>${body}<div class="topgap">${button('Начать зачёт заново','exam-reset','','secondary')}</div></article><p class="examnote">${examRules}</p>`;
 }
 window.addEventListener('pagehide',leaveExam);

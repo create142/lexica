@@ -47,8 +47,11 @@ function nearScore(input,form){
   if(input===form)return 0;
   const a=input.replaceAll(' ',''), b=form.replaceAll(' ','');
   const length=Math.max(a.length,b.length);
+  // Dictation often inserts spaces inside a Latin word (в это → вето).
+  // Keep this a confirmation and still rank it against the entire dictionary.
+  if(a===b && length>=3 && length<=140)return .01;
   if(length<5 || length>140)return Infinity;
-  const budget=Math.min(3,Math.floor(length*.19));
+  const budget=Math.max(1,Math.min(3,Math.floor(length*.19)));
   if(Math.abs(a.length-b.length)>budget)return Infinity;
   const neg=s=>s.split(' ').filter(x=>['не','ни','без','non','нон','sine','синэ','сине'].includes(x)).join(' ');
   if(neg(input)!==neg(form))return Infinity;

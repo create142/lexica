@@ -153,6 +153,9 @@ if(a.startsWith('voice-')){voiceAction(a);return;}
 if(a.startsWith('mar-')){marathonAction(a,v);return;}
 switch(a){
 case 'exam-start':newTicket();break;
+case 'exam-reset':
+  if(window.confirm('Начать зачёт заново? Текущие ответы будут сброшены, и вы получите новый билет.'))newTicket();
+  break;
 case 'exam-skip':submitExam(null);break;
 case 'exam-next':stopAudio();ticket.feedback=false;storeTicket();render();break;
 case 'nav':go(v,true);break;case 'go':go(v);break;case 'back':window.goBack();break;

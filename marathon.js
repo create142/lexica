@@ -58,15 +58,16 @@ function matchesRussian(w,said){
 function marPick(label,action,value,selected){return button(label,action,value,'chip '+(selected?'sel':''));}
 function marathonPage(){
   const r=marRun(),title=head('Марафон','Все 89 выражений в случайном порядке. У каждого из четырёх форматов свой прогресс.')+'<p class="examnote"><strong>Ударение не проверяется.</strong> При голосовом ответе оценивается выражение целиком.</p>';
+  const restart=button('Начать марафон заново','mar-reset','','secondary');
   const latin=marDirection==='rl',voice=marMethod==='mic';
   if(!marInside||!r){
     const progress=r?r.passed+r.helped:0;
-    return title+`<article class="examcard"><h2>Настройте марафон</h2><p>Направление перевода</p><div class="chips">${marPick('Русский → латынь','mar-dir','rl',latin)}${marPick('Латынь → русский','mar-dir','lr',!latin)}</div><p>Способ ответа</p><div class="chips">${marPick('Варианты ответа','mar-method','choice',!voice)}${marPick('Микрофон','mar-method','mic',voice)}</div><p>Пройдено: ${progress} из ${WORDS.length}${r?.later.length?' · Отложено: '+r.later.length:''}</p>${button(r?'Открыть марафон':'Начать марафон','mar-open','','primary','layers')}</article>`;
+    return title+`<article class="examcard"><h2>Настройте марафон</h2><p>Направление перевода</p><div class="chips">${marPick('Русский → латынь','mar-dir','rl',latin)}${marPick('Латынь → русский','mar-dir','lr',!latin)}</div><p>Способ ответа</p><div class="chips">${marPick('Варианты ответа','mar-method','choice',!voice)}${marPick('Микрофон','mar-method','mic',voice)}</div><p>Пройдено: ${progress} из ${WORDS.length}${r?.later.length?' · Отложено: '+r.later.length:''}</p>${button(r?'Открыть марафон':'Начать марафон','mar-open','','primary','layers')}${r?restart:''}</article>`;
   }
   const done=r.passed+r.helped;
   const top=`<article class="examcard"><div class="line"><strong>${latin?'Русский → латынь':'Латынь → русский'}</strong>${button('Форматы','mar-menu','','chip')}</div><p>Пройдено ${done} из ${WORDS.length} · Отложено: ${r.later.length}</p>${meter(done,WORDS.length)}`;
   const id=marCurrent(r);
-  if(!id)return title+top+(r.later.length?`<h2>Остались отложенные выражения</h2>${button('Вернуться к пропущенным · '+r.later.length,'mar-review','','primary')}`:`<h2>Марафон завершён</h2><p>Самостоятельно — ${r.passed}. С подсказкой — ${r.helped}.</p>${button('Пройти заново','mar-reset','','primary')}`)+'</article>';
+  if(!id)return title+top+(r.later.length?`<h2>Остались отложенные выражения</h2>${button('Вернуться к пропущенным · '+r.later.length,'mar-review','','primary')}${restart}`:`<h2>Марафон завершён</h2><p>Самостоятельно — ${r.passed}. С подсказкой — ${r.helped}.</p>${button('Пройти заново','mar-reset','','primary')}`)+'</article>';
   const w=words.get(id),target=latin?'la':'ru';
   let panel='';
   if(r.phase==='correct'||r.phase==='shown'){
@@ -81,7 +82,7 @@ function marathonPage(){
   if(r.phase==='ask'&&!r.review&&r.later.length)panel+=button('К пропущенным · '+r.later.length,'mar-review','','linebutton');
   if(r.phase==='ask'&&r.review&&r.pending.length)panel+=button('К основному списку','mar-main','','linebutton');
   const note=voice?(latin?'Можно произнести латынь по русской транскрипции. Проверяется распознанный текст.':'Произнесите перевод из словаря. Проверяется распознанный текст. Произвольные пересказы могут не совпасть с формулировкой карточки.'):'';
-  return title+top+`<div class="meta topgap">${r.review?'Отложенное выражение':'Выражение'} · № ${esc(w.refs.join(', '))}</div><h2>${esc(w[latin?'ru':'la'])}</h2>${panel}</article><p class="examnote">${note}</p>`;
+  return title+top+`<div class="meta topgap">${r.review?'Отложенное выражение':'Выражение'} · № ${esc(w.refs.join(', '))}</div><h2>${esc(w[latin?'ru':'la'])}</h2>${panel}<div class="topgap">${restart}</div></article><p class="examnote">${note}</p>`;
 }
 function marathonAction(a,v){
   let r=marRun();
@@ -90,6 +91,7 @@ function marathonAction(a,v){
     case 'mar-dir':marDirection=marData.direction=v;saveMar();break;
     case 'mar-method':marMethod=marData.method=v;saveMar();break;
     case 'mar-open':case 'mar-reset':
+      if(a==='mar-reset' && !window.confirm('Начать этот формат марафона заново? Пройденные и отложенные выражения этого формата будут сброшены.'))return;
       marInside=true;
       if(r&&!r.randomOrder){
         // Keep the current card and shuffle only the unseen part of a legacy run.
