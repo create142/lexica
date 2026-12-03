@@ -1,14 +1,13 @@
 const marKey='lexica-marathon-v1';
 let marData;
 try{marData=JSON.parse(localStorage.getItem(marKey))||{};}catch{marData={};}
-let marDirection=marData.direction==='lr'?'lr':'rl',marMethod=marData.method==='mic'?'mic':'choice',marInside=false,ruListener=null,ruRemote=false;
+let marDirection=marData.direction==='lr'?'lr':'rl',marMethod=marData.method==='mic'?'mic':'choice',marInside=false;
 const marSlot=()=>marDirection+'-'+marMethod;
 const marRun=()=>marData[marSlot()];
 const marCurrent=r=>r.review?r.later[0]:r.pending[0];
 function saveMar(){try{localStorage.setItem(marKey,JSON.stringify(marData));}catch{notice('Браузер не разрешил сохранить марафон.');}}
 function leaveMarathon(){
   stopAudio();
-  if(ruListener){const s=ruListener;ruListener=null;try{s.abort();}catch{}}
   leaveExam();
 }
 function createMar(){
@@ -53,29 +52,6 @@ function matchesRussian(w,said){
   const text=ruClean(said);
   return !!text&&variants.some(v=>ruClean(v)===text);
 }
-async function russianMic(){
-  const R=window.SpeechRecognition||window.webkitSpeechRecognition;
-  if(!R){examMessage='В этом браузере нет распознавания русской речи. Можно открыть марафон в другом браузере или выбрать варианты ответа.';render();return;}
-  if(ruListener)return;
-  const rec=new R();ruListener=rec;rec.lang='ru-RU';rec.maxAlternatives=3;rec.interimResults=false;
-  if(!ruRemote){
-    let available=false;
-    try{available='processLocally' in rec&&await R.available?.({langs:['ru-RU'],processLocally:true})==='available';}catch{}
-    if(ruListener!==rec)return;
-    if(!available){ruListener=null;examMessage='Локальный русский голосовой модуль недоступен. Можно разрешить распознавание браузером: запись может обрабатываться его онлайн-сервисом.';render();return;}
-    rec.processLocally=true;
-  }
-  rec.onresult=e=>{
-    if(ruListener!==rec)return;
-    const alts=Array.from(e.results[e.resultIndex]||[],x=>x.transcript);
-    const word=words.get(marCurrent(marRun()));
-    const found=alts.find(t=>matchesRussian(word,t));
-    ruListener=null;rec.abort();gradeMar(!!found,found||alts[0]||'');
-  };
-  rec.onerror=e=>{if(ruListener!==rec)return;ruListener=null;examMessage=({'not-allowed':'Разрешите микрофон для этого сайта.','network':'Распознавание недоступно. Проверьте соединение и повторите.','no-speech':'Речь не услышана. Попробуйте ещё раз.'})[e.error]||'Браузер не смог распознать речь. Попробуйте ещё раз.';render();};
-  rec.onend=()=>{if(ruListener===rec){ruListener=null;examMessage='Ответ не распознан. Можно повторить.';render();}};
-  try{rec.start();examMessage='Скажите перевод по-русски.';}catch{ruListener=null;examMessage='Не удалось включить распознавание.';}render();
-}
 function marPick(label,action,value,selected){return button(label,action,value,'chip '+(selected?'sel':''));}
 function marathonPage(){
   const r=marRun(),title=head('Марафон','Все 89 выражений в случайном порядке. У каждого из четырёх форматов свой прогресс.')+'<p class="examnote"><strong>Ударение не проверяется.</strong> При голосовом ответе оценивается выражение целиком.</p>';
@@ -91,19 +67,17 @@ function marathonPage(){
   const w=words.get(id),target=latin?'la':'ru';
   let panel='';
   if(r.phase==='correct'||r.phase==='shown'){
-    panel=`<section class="feedback ${r.phase==='correct'?'success':''}"><strong>${r.phase==='correct'?'Верно':'Правильный перевод'}</strong><p>${esc(w[target])}</p>${latin?button('Послушать','listen',id,'linebutton','sound'):''}</section>${button('Дальше','mar-next','','primary wide')}`;
+    panel=`<section class="feedback ${r.phase==='correct'?'success':''}"><strong>${r.phase==='correct'?'Верно':'Правильный перевод'}</strong><p>${esc(w[target])}</p>${voice&&r.phase==='correct'&&r.text?'<p>Ваш ответ: '+esc(r.text)+'</p>':''}${latin?button('Послушать','listen',id,'linebutton','sound'):''}</section>${button('Дальше','mar-next','','primary wide')}`;
   }else{
     if(!voice)panel='<div class="optlist">'+r.opts.map((v,i)=>`<button class="option ${v===r.wrong?'bad':''}" data-act="mar-answer" data-val="${v}"><span class="tag">${'АБВГ'[i]}</span>${esc(words.get(v)[target])}</button>`).join('')+'</div>';
     else{
-      const busy=capture||ruListener;
-      panel=`<div class="actions">${busy?button('Завершить запись','mar-stop','','primary','mic'):button('Записать ответ','mar-mic','','primary','mic')}${busy?button('Отменить','mar-cancel'):''}</div>`;
-      if(!latin&&!ruRemote&&examMessage.includes('онлайн-сервисом'))panel+=button('Разрешить распознавание браузером','mar-remote');
+      panel=voiceControls();
     }
-    panel+=`<p role="status">${esc(examMessage||((r.wrong||r.text)?'Попробуйте ещё раз.':''))}${r.text?' Распознано: '+esc(r.text):''}</p><div class="actions">${button('Не знаю · показать ответ','mar-hint')}${button('Пропустить','mar-skip')}</div>`;
+    panel+=`<p role="status">${esc((voice?'':examMessage)||((r.wrong||r.text)?'Попробуйте ещё раз.':''))}${r.text?' Распознано: '+esc(r.text):''}</p><div class="actions">${button('Не знаю · показать ответ','mar-hint')}${button('Пропустить','mar-skip')}</div>`;
   }
   if(r.phase==='ask'&&!r.review&&r.later.length)panel+=button('К пропущенным · '+r.later.length,'mar-review','','linebutton');
   if(r.phase==='ask'&&r.review&&r.pending.length)panel+=button('К основному списку','mar-main','','linebutton');
-  const note=voice?(latin?'Латинский ответ сравнивается с записями на устройстве.':'Произнесите перевод из словаря. Проверяется распознанный текст. Произвольные пересказы могут не совпасть с формулировкой карточки.'):'';
+  const note=voice?(latin?'Можно произнести латынь по русской транскрипции. Проверяется распознанный текст.':'Произнесите перевод из словаря. Проверяется распознанный текст. Произвольные пересказы могут не совпасть с формулировкой карточки.'):'';
   return title+top+`<div class="meta topgap">${r.review?'Отложенное выражение':'Выражение'} · № ${esc(w.refs.join(', '))}</div><h2>${esc(w[latin?'ru':'la'])}</h2>${panel}</article><p class="examnote">${note}</p>`;
 }
 function marathonAction(a,v){
@@ -128,11 +102,6 @@ function marathonAction(a,v){
     case 'mar-review':case 'mar-main':r.review=a==='mar-review';prepareMar(r);break;
     case 'mar-hint':
       leaveMarathon();r.phase='shown';if(!r.hinted.includes(marCurrent(r)))r.hinted.push(marCurrent(r));saveMar();break;
-    case 'mar-remote':ruRemote=true;russianMic();return;
-    case 'mar-mic':
-      if(marDirection==='lr')russianMic();else recordLatin(id=>gradeMar(id===marCurrent(r),words.get(id)?.la||''));return;
-    case 'mar-stop':if(ruListener){try{ruListener.stop();}catch{}}else checkRecording();return;
-    case 'mar-cancel':leaveMarathon();break;
   }
   render();
 }

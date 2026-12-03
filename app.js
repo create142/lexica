@@ -149,12 +149,10 @@ function render(){
   document.title=labels[screen]+' · Lexica';
 }
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b || b.disabled)return;const a=b.dataset.act,v=b.dataset.val;
+if(a.startsWith('voice-')){voiceAction(a);return;}
 if(a.startsWith('mar-')){marathonAction(a,v);return;}
 switch(a){
 case 'exam-start':newTicket();break;
-case 'exam-mic':recordExam();break;
-case 'exam-stop':checkRecording();break;
-case 'exam-cancel':closeMic();render();break;
 case 'exam-skip':submitExam(null);break;
 case 'exam-next':stopAudio();ticket.feedback=false;storeTicket();render();break;
 case 'nav':go(v,true);break;case 'go':go(v);break;case 'back':window.goBack();break;
