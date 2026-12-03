@@ -47,8 +47,11 @@ const ruExtras={
   47:['отец семейства','домовладыка'],73:['бремя доказательства'],89:['биография','жизнеописание','резюме'],
   100:['предъяви тело'],106:['договоры должны соблюдаться'],113:['не дважды за одно и то же'],133:['кворум']
 };
+function russianForms(w){
+  return [w.ru,...w.ru.split(/[;:]/),...(ruExtras[w.id]||[])];
+}
 function matchesRussian(w,said){
-  const variants=[w.ru,...w.ru.split(/[;:]/),...(ruExtras[w.id]||[])];
+  const variants=russianForms(w);
   const text=ruClean(said);
   return !!text&&variants.some(v=>ruClean(v)===text);
 }

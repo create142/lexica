@@ -33,7 +33,7 @@ function play(id,slow=false,button=null){
   const key=id+(slow?'-slow':'');
   if(playingId===key){stopAudio();return;}
   stopAudio();
-  const audio=new Audio('audio/'+id+'.wav');
+  const audio=new Audio('audio/'+id+'.wav?v=irina1');
   player=audio;playingId=key;playbackButton=button;
   audio.playbackRate=slow?0.76:1;
   if(button){button.classList.add('playing');button.setAttribute('aria-pressed','true');}

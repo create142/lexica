@@ -7,9 +7,7 @@ function cleanVoice(text) {
   return text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
     .replace(/э/g, 'е').replace(/[^а-яa-z0-9]+/g, ' ').trim();
 }
-function latinAnswer(word, transcript) {
-  const spoken = cleanVoice(transcript);
-  if (!spoken) return false;
+function latinForms(word) {
   const forms = [word.la, word.say];
   for (const form of [word.la, word.say]) {
     const parts = form.split(/;|\?|, мн\. ч\./).map(s => s.trim()).filter(Boolean);
@@ -21,9 +19,63 @@ function latinAnswer(word, transcript) {
       }
     }
   }
-  return forms.some(form => cleanVoice(form) === spoken);
+  return forms.filter(form => form.trim());
+}
+function latinAnswer(word,text) {
+  const spoken=cleanVoice(text);
+  return !!spoken && latinForms(word).some(form=>cleanVoice(form)===spoken);
+}
+let pendingVoice=null;
+function voiceQuestion(){
+  if(screen==='exam' && ticket?.status==='active' && !ticket.feedback)
+    return {word:words.get(ticket.deck[ticket.answers.length]),latin:true};
+  if(screen==='marathon' && marInside && marRun()?.phase==='ask')
+    return {word:words.get(marCurrent(marRun())),latin:marDirection==='rl'};
+  return null;
+}
+function edits(a,b){
+  let row=Array.from({length:b.length+1},(_,i)=>i);
+  for(let i=0;i<a.length;i++){
+    const next=[i+1];
+    for(let j=0;j<b.length;j++)
+      next.push(Math.min(row[j+1]+1,next[j]+1,row[j]+Number(a[i]!==b[j])));
+    row=next;
+  }
+  return row[b.length];
+}
+function nearScore(input,form){
+  if(input===form)return 0;
+  const a=input.replaceAll(' ',''), b=form.replaceAll(' ','');
+  const length=Math.max(a.length,b.length);
+  if(length<5 || length>140)return Infinity;
+  const budget=Math.min(3,Math.floor(length*.19));
+  if(Math.abs(a.length-b.length)>budget)return Infinity;
+  const neg=s=>s.split(' ').filter(x=>['не','ни','без','non','нон','sine','синэ','сине'].includes(x)).join(' ');
+  if(neg(input)!==neg(form))return Infinity;
+  const left=input.split(' '),right=form.split(' ');
+  // Never infer a missing word or a changed short preposition.
+  if(left.length!==right.length && a!==b)return Infinity;
+  if(left.length===right.length && left.some((part,i)=>part!==right[i] && Math.min(part.length,right[i].length)<=2))return Infinity;
+  const diff=edits(a,b);
+  return diff<=budget?(diff+.1)/length:Infinity;
+}
+function nearestWord(text,latin){
+  const input=latin?cleanVoice(text):ruClean(text);
+  if(!input || input.length>170)return null;
+  const ranked=WORDS.map(word=>{
+    const forms=latin?latinForms(word):russianForms(word);
+    let score=Infinity,label='';
+    for(const form of forms){
+      const cost=nearScore(input,latin?cleanVoice(form):ruClean(form));
+      if(cost<score){score=cost;label=form;}
+    }
+    return {word,score,label:latin?word.la:label};
+  }).sort((a,b)=>a.score-b.score);
+  const [best,second]=ranked;
+  return Number.isFinite(best.score) && best.score>0 && second.score-best.score>.045 ? best : null;
 }
 function closeMic() {
+  pendingVoice=null;
   const session = capture;
   capture = null;
   if (!session) return;
@@ -32,6 +84,7 @@ function closeMic() {
   try { session.rec.abort(); } catch {}
 }
 function voiceControls() {
+  if(pendingVoice)return '<section class="feedback" role="status"><p>Браузер услышал: «'+esc(pendingVoice.text)+'».</p><strong>Вы имели в виду «'+esc(pendingVoice.label)+'»?</strong><div class="actions">'+button('Да, это мой ответ','voice-yes','','primary')+button('Нет, повторить','voice-no')+'</div></section>';
   const R = window.SpeechRecognition || window.webkitSpeechRecognition;
   let control = '';
   if (capture) {
@@ -45,15 +98,33 @@ function voiceControls() {
   return '<div class="actions">'+control+'</div><p role="status">'+esc(examMessage || note)+'</p>'+
     (!capture ? '<details><summary>Ответ через клавиатуру или диктовку</summary><label>Ваш ответ<input class="search" id="voice-text" autocomplete="off" spellcheck="false"></label>'+button('Проверить ответ','voice-text')+'</details>' : '');
 }
-function voiceSubmit(text) {
-  if (!text.trim()) { examMessage='Пустой ответ. Попробуйте ещё раз.'; render(); return; }
-  if (screen === 'exam' && ticket?.status === 'active' && !ticket.feedback) {
-    const word = words.get(ticket.deck[ticket.answers.length]);
-    submitExam(latinAnswer(word,text) ? word.id : null,text);
-  } else if (screen === 'marathon' && marInside && marRun()?.phase === 'ask') {
-    const word = words.get(marCurrent(marRun()));
-    gradeMar(marDirection === 'rl' ? latinAnswer(word,text) : matchesRussian(word,text),text);
+function voiceSubmit(text){
+  if(!text.trim()){examMessage='Пустой ответ. Попробуйте ещё раз.';render();return;}
+  const q=voiceQuestion();
+  if(!q)return;
+  const matches=w=>q.latin?latinAnswer(w,text):matchesRussian(w,text);
+  if(matches(q.word)){gradeVoice(true,text);return;}
+  if(!WORDS.some(matches)){
+    const candidate=nearestWord(text,q.latin);
+    if(candidate){
+      pendingVoice={id:candidate.word.id,label:candidate.label,text};
+      render();return;
+    }
   }
+  gradeVoice(false,text);
+}
+function gradeVoice(ok,text){
+  const q=voiceQuestion();
+  if(!q)return;
+  if(screen==='exam')submitExam(ok?q.word.id:null,text);
+  else gradeMar(ok,text);
+}
+function confirmVoice(yes){
+  const answer=pendingVoice,q=voiceQuestion();
+  pendingVoice=null;
+  if(!answer || !q)return;
+  if(yes)gradeVoice(q.word.id===answer.id,answer.text+' → '+answer.label);
+  else {examMessage='Попробуйте произнести ответ ещё раз.';render();}
 }
 function voiceFailure(session,message) {
   if (capture !== session) return;
@@ -103,6 +174,7 @@ function startVoice() {
   try { rec.start(); } catch { voiceFailure(session,'Не удалось запустить микрофон.'); }
 }
 function voiceAction(action) {
+  if (action==='voice-yes' || action==='voice-no'){confirmVoice(action==='voice-yes');return;}
   if (action==='voice-start') startVoice();
   if (action==='voice-stop') stopVoice();
   if (action==='voice-cancel') { closeMic(); examMessage=''; render(); }

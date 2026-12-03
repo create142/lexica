@@ -40,7 +40,7 @@ function examPage(){
       ${a.text?`<p>Ваш ответ: ${esc(a.text)}</p>`:other&&!a.right?`<p>Распознано: ${esc(other.la)}</p>`:''}<p>Правильный ответ: <b lang="la">${esc(w.la)}</b></p><p>Как читать · ${esc(w.say)}</p>${button('Послушать ответ','listen',w.id,'linebutton','sound')}
       ${!a.right&&ticket.status==='active'?(index+1-correct<=10?'<p>В билет добавлено одно новое выражение.</p>':'<p>В билете уже 15 вопросов.</p>'):''}</section>${button(ticket.status==='active'?'Следующий вопрос':'Показать результат','exam-next','','primary wide')}`;
   }else{
-    body=voiceControls()+(!capture?button('Не знаю','exam-skip'):'');
+    body=voiceControls()+(!capture&&!pendingVoice?button('Не знаю','exam-skip'):'');
   }
   return head('Устный зачёт')+`<article class="examcard"><div class="line"><strong>Вопрос ${index+1} из ${total}</strong><span>Верно: ${correct} / 5</span></div>${meter(correct,5)}<div class="meta topgap">Скажите на латыни</div><h2>${esc(w.ru)}</h2>${body}</article><p class="examnote">${examRules}</p>`;
 }
