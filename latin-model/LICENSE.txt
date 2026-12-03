@@ -1,0 +1,1 @@
+Latin Whisper Small by Ken-Z, CC BY 4.0. Source: https://huggingface.co/Ken-Z/latin_whisper-small . Converted to quantized ONNX for Lexica. License: https://creativecommons.org/licenses/by/4.0/
