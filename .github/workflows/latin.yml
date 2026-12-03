@@ -1,0 +1,43 @@
+name: Export Latin Whisper for Lexica
+on: {push: {branches: [latin-whisper-export-v1]}}
+permissions: {contents: write}
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.11'}
+      - run: |
+          pip install torch==2.5.1 --index-url https://download.pytorch.org/whl/cpu
+          pip install 'optimum[onnxruntime]==1.23.3' 'transformers==4.46.3' 'numpy<2' 'onnx==1.17.0'
+          optimum-cli export onnx --model Ken-Z/latin_whisper-small --task automatic-speech-recognition-with-past --opset 17 built
+      - run: |
+          mkdir -p latin-model/onnx
+          cp built/*.json latin-model/
+          python - <<'PY'
+          from onnxruntime.quantization import quantize_dynamic,QuantType
+          from pathlib import Path
+          import json
+          manifest={}
+          for name in ['encoder_model','decoder_model_merged']:
+              src=Path('built',name+'.onnx')
+              dest=Path('latin-model/onnx',name+'_quantized.onnx')
+              quantize_dynamic(str(src),str(dest),weight_type=QuantType.QUInt8)
+              with dest.open('rb') as f:
+                  chunks=[]
+                  while data:=f.read(25*1024*1024):
+                      chunk=dest.with_suffix('.part'+str(len(chunks)))
+                      chunk.write_bytes(data)
+                      chunks.append(chunk.name)
+              manifest[dest.name]=chunks
+              dest.unlink()
+          Path('latin-model/manifest.json').write_text(json.dumps(manifest))
+          PY
+          echo 'Latin Whisper Small by Ken-Z, CC BY 4.0. Source: https://huggingface.co/Ken-Z/latin_whisper-small . Converted to quantized ONNX for Lexica. License: https://creativecommons.org/licenses/by/4.0/' > latin-model/LICENSE.txt
+          git config user.name github-actions
+          git config user.email github-actions@users.noreply.github.com
+          git add latin-model
+          git commit -m 'Export quantized Latin Whisper browser model'
+          git push
