@@ -1,5 +1,5 @@
 // Browser ASR pipeline as in xenova/whisper-web (Transformers.js).
-import {pipeline, env} from 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/dist/transformers.min.js';
+import {pipeline, env, Tensor} from 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/dist/transformers.min.js';
 env.allowLocalModels=true;
 env.allowRemoteModels=false;
 env.localModelPath=new URL('./',self.location.href).href;
@@ -29,6 +29,17 @@ self.fetch=async (input,opts)=>{
 self.onmessage=async({data})=>{
  try{
   recognizer ||= await pipeline('automatic-speech-recognition','latin-model',{dtype:'q8',device:'wasm'});
+  const model=recognizer.model;
+  if(!model.lexicaCachePositions && model.sessions.decoder_model_merged.inputNames.includes('cache_position')){
+    const forward=model._forward;
+    model._forward=(self,inputs)=>{
+      const count=inputs.decoder_input_ids.dims.at(-1);
+      const past=inputs.past_key_values?.['past_key_values.0.decoder.key']?.dims[2]||0;
+      inputs.cache_position=new Tensor('int64',BigInt64Array.from({length:count},(_,i)=>BigInt(past+i)),[count]);
+      return forward(self,inputs);
+    };
+    model.lexicaCachePositions=true;
+  }
   if(data.type==='load'){self.postMessage({type:'ready'});return;}
   const result=await recognizer(data.audio,{language:'latin',task:'transcribe',max_new_tokens:64});
   self.postMessage({type:'result',text:result.text.trim()});
