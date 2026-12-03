@@ -94,9 +94,11 @@ function voiceControls() {
     control = capture.phase === 'listening' ? button('Завершить ответ','voice-stop','','primary','mic') : '';
     control += button('Отменить','voice-cancel');
   } else if (R) {
-    control = button(browserVoiceAllowed ? 'Записать ответ' : 'Включить распознавание','voice-start','','primary','mic');
+    control = button(browserVoiceAllowed ? 'Микрофон браузера' : 'Микрофон браузера (возможна онлайн-обработка)','voice-start','','primary','mic');
   }
-  const note = !R ? 'Здесь браузер не поддерживает голосовой ввод сайта. Используйте микрофон клавиатуры в поле ниже.' :
+  const latin=voiceQuestion()?.latin;
+  if(latin&&!capture)control=button('Микрофон · Latin Whisper','voice-whisper','','primary','mic')+control;
+  const note = latin?'Whisper распознаёт латынь на устройстве. При первом запуске скачивается модель (около 293 МБ).':!R ? 'Здесь браузер не поддерживает голосовой ввод сайта. Используйте микрофон клавиатуры в поле ниже.' :
     (!browserVoiceAllowed ? 'При включении браузер может отправить звук в свою службу распознавания.' : '');
   return '<div class="actions">'+control+'</div><p role="status">'+esc(examMessage || note)+'</p>'+
     (!capture ? '<details><summary>Ответ через клавиатуру или диктовку</summary><label>Ваш ответ<input class="search" id="voice-text" autocomplete="off" spellcheck="false"></label>'+button('Проверить ответ','voice-text')+'</details>' : '');
@@ -178,6 +180,8 @@ function startVoice() {
 }
 function voiceAction(action) {
   if (action==='voice-yes' || action==='voice-no'){confirmVoice(action==='voice-yes');return;}
+  if(action==='voice-whisper'){startLatinWhisper();return;}
+  if(action==='voice-stop'&&capture?.finishWhisper){capture.finishWhisper();return;}
   if (action==='voice-start') startVoice();
   if (action==='voice-stop') stopVoice();
   if (action==='voice-cancel') { closeMic(); examMessage=''; render(); }
