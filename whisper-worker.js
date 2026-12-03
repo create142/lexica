@@ -1,5 +1,5 @@
 // Browser ASR pipeline as in xenova/whisper-web (Transformers.js).
-import {pipeline, env} from 'https://cdn.jsdelivr.net/npm/@xenova/transformers@2.17.2/dist/transformers.min.js';
+import {pipeline, env} from 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/dist/transformers.min.js';
 env.allowLocalModels=true;
 env.allowRemoteModels=false;
 env.localModelPath=new URL('./',self.location.href).href;
@@ -28,7 +28,7 @@ self.fetch=async (input,opts)=>{
 };
 self.onmessage=async({data})=>{
  try{
-  recognizer ||= await pipeline('automatic-speech-recognition','latin-model',{quantized:true});
+  recognizer ||= await pipeline('automatic-speech-recognition','latin-model',{dtype:'q8',device:'wasm'});
   if(data.type==='load'){self.postMessage({type:'ready'});return;}
   const result=await recognizer(data.audio,{language:'latin',task:'transcribe',max_new_tokens:64});
   self.postMessage({type:'result',text:result.text.trim()});
