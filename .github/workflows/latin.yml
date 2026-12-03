@@ -11,7 +11,7 @@ jobs:
         with: {python-version: '3.11'}
       - run: |
           pip install torch==2.5.1 --index-url https://download.pytorch.org/whl/cpu
-          pip install 'optimum[onnxruntime]==1.23.3' 'transformers==4.46.3' 'numpy<2' 'onnx==1.17.0'
+          pip install 'optimum[onnxruntime]==1.23.3' 'transformers==4.46.3' 'numpy<2' 'onnx==1.17.0' 'onnxruntime==1.20.1'
           optimum-cli export onnx --model Ken-Z/latin_whisper-small --task automatic-speech-recognition-with-past --opset 17 built
       - run: |
           mkdir -p latin-model/onnx
@@ -24,7 +24,7 @@ jobs:
           for name in ['encoder_model','decoder_model_merged']:
               src=Path('built',name+'.onnx')
               dest=Path('latin-model/onnx',name+'_quantized.onnx')
-              quantize_dynamic(str(src),str(dest),weight_type=QuantType.QUInt8)
+              quantize_dynamic(str(src),str(dest),weight_type=QuantType.QUInt8,extra_options={'EnableSubgraph':True})
               with dest.open('rb') as f:
                   chunks=[]
                   while data:=f.read(25*1024*1024):
