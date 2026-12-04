@@ -144,7 +144,7 @@ Object.assign(paths,{mic:'M9 6a3 3 0 0 1 6 0v6a3 3 0 0 1-6 0z M5 11v1a7 7 0 0 0 
 function render(){
   const tab=({marathon:'train',exam:'train',theory:'home',lesson:'home',word:'dict',setup:'train',quiz:'train',results:'train'})[screen]||screen;
   const tabs=[['home','Главная','home'],['dict','Словарь','book'],['train','Практика','layers'],['coach','Помощник','spark']];
-  $('bar').innerHTML=`<div class="headerinner"><a class="brand" href="#/home"><img src="icon.svg" width="38" height="38" alt="">Lexica</a><nav id="nav" aria-label="Основная навигация">${tabs.map(([k,n,i])=>`<a href="#/${k}" ${tab===k?'class="current" aria-current="page"':''}>${ico(i)}${n}</a>`).join('')}</nav><button class="bookmarks" data-act="bookmarks" title="Избранное" aria-label="Открыть избранное">${ico('mark')}</button></div>`;
+  $('bar').innerHTML=`<div class="headerinner"><a class="brand" href="#/home"><img src="icon.svg" width="38" height="38" alt="">Lexica</a><nav id="nav" aria-label="Основная навигация">${tabs.map(([k,n,i])=>`<a href="#/${k}" ${tab===k?'class="current" aria-current="page"':''}>${ico(i)}${n}</a>`).join('')}</nav><div class="header-actions"><button class="bookmarks" data-act="settings" title="Настройки" aria-label="Настройки">${ico('gear')}</button><button class="bookmarks" data-act="bookmarks" title="Избранное" aria-label="Открыть избранное">${ico('mark')}</button></div></div>`;
   const bread=`<div class="breadcrumbs"><a href="#/home">Мой курс</a>${ico('right')}<span>${labels[screen]}</span>${['word','lesson','setup'].includes(screen)?button('Назад','back','','breadback','back'):''}</div>`;
   $main.className=screen==='home'?'home':'inner';
   $main.innerHTML=bread+({marathon:marathonPage,exam:examPage,home:homepage,theory,lesson,dict:dictionary,word:detail,train:training,setup,quiz:round,results,coach:coachPage})[screen]();
@@ -167,6 +167,12 @@ case 'lesson':chapter=Number(v);go('lesson');break;
 case 'word':goWord(v);break;case 'step':goWord(v);break;
 case 'star':setIn(progress.star,v,!progress.star.includes(v));save();render();break;
 case 'listen':play(v,false,b);break;case 'slow':play(v,true,b);break;
+case 'settings': {
+  const dialog=$('settings');
+  dialog.querySelector('input[value="'+window.lexicaTheme.value+'"]').checked=true;
+  dialog.showModal();
+  break;
+}
 case 'bookmarks':filter='star';source='';go('dict',true);break;
 case 'mode':mode=v;pool='all';go('setup');break;
 case 'count':count=Number(v);render();break;
@@ -182,6 +188,9 @@ case 'coach':goCoach(v);break;
 case 'coachview':stopAudio();coach.view=v;coach.revealed=false;render();break;
 case 'reveal':coach.revealed=true;render();break;
 }});
+$('settings').addEventListener('change', e => {
+  if(e.target.name==='theme')window.lexicaTheme.set(e.target.value);
+});
 document.addEventListener('input',e=>{if(e.target.id==='search'){source=e.target.value;$('matches').innerHTML=wordRows();}});
 document.addEventListener('change',e=>{if(e.target.id==='filter'){filter=e.target.value;$('matches').innerHTML=wordRows();}if(e.target.id==='pool'){pool=e.target.value;render();}if(e.target.id==='coachWord'){coach={id:e.target.value,view:'meaning',revealed:false};navigate('coach',false,true);}});
 document.addEventListener('click',e=>{
