@@ -95,7 +95,7 @@ function homepage(){
   <div class="dashboard"><section class="resources"><h2>Разделы курса</h2><div class="courseitems">${resources.map(([v,title,sub,icon,color])=>`<button class="courseitem" data-act="nav" data-val="${v}"><span class="resicon ${color}">${ico(icon)}</span><span class="copy"><strong>${title}</strong><small>${sub}</small></span><span class="endchev">${ico('right')}</span></button>`).join('')}</div></section>
   <aside class="sidecards"><section class="daycard"><div class="dayheading">${ico('sun')} Выражение дня</div><div class="daycontent"><button class="dayword" data-act="word" data-val="${w.id}"><span lang="la">${esc(w.la)}</span></button><button class="dayaudio" data-act="listen" data-val="${w.id}" aria-label="Слушать выражение дня">${ico('sound')}</button></div><p>${esc(w.ru)}</p></section>
   <section class="progresscard"><div class="progresstitle"><span>${ico('chart')} Мой прогресс</span><b>${percent}%</b></div>${meter(progress.seen.length,WORDS.length)}<small>Выучено выражений: ${progress.seen.length} из ${WORDS.length}</small></section>
-  <section class="credits" aria-label="Авторы проекта"><div class="meta">Авторы проекта</div><div class="credits-names"><strong>Александр</strong><span aria-hidden="true">·</span><strong>тайный гость</strong></div></section></aside>
+  <section class="credits" aria-label="Авторы проекта"><div class="meta">Авторы проекта</div><div class="credits-names"><strong>Александр</strong><span aria-hidden="true">·</span><strong>Mr. G</strong></div></section></aside>
   </div>`;
 }
 function theory(){return head('Теория','Правила чтения и примеры из вашего словаря.')+`<div class="rows">${lessons.map((l,i)=>row(l[0],l[2].length+' примера из словаря','lesson',i,'book')).join('')}</div><p class="minilabel section">Правила чтения: Н. В. Маршалок, А. А. Панов, И. Л. Ульянова. «Латинский язык для юристов», занятие 1. Диф­тонг в cui: W. S. Allen, Vox Latina.</p>`;}
@@ -144,7 +144,13 @@ Object.assign(paths,{mic:'M9 6a3 3 0 0 1 6 0v6a3 3 0 0 1-6 0z M5 11v1a7 7 0 0 0 
 function render(){
   const tab=({marathon:'train',exam:'train',theory:'home',lesson:'home',word:'dict',setup:'train',quiz:'train',results:'train'})[screen]||screen;
   const tabs=[['home','Главная','home'],['dict','Словарь','book'],['train','Практика','layers'],['coach','Помощник','spark']];
-  $('bar').innerHTML=`<div class="headerinner"><a class="brand" href="#/home"><img src="icon.svg" width="38" height="38" alt="">Lexica</a><nav id="nav" aria-label="Основная навигация">${tabs.map(([k,n,i])=>`<a href="#/${k}" ${tab===k?'class="current" aria-current="page"':''}>${ico(i)}${n}</a>`).join('')}</nav><div class="header-actions"><button class="bookmarks" data-act="settings" title="Настройки" aria-label="Настройки">${ico('gear')}</button><button class="bookmarks" data-act="bookmarks" title="Избранное" aria-label="Открыть избранное">${ico('mark')}</button></div></div>`;
+  if (!$('nav')) $('bar').innerHTML=`<div class="headerinner"><a class="brand" href="#/home"><img src="icon.svg" width="38" height="38" alt="">Lexica</a><nav id="nav" aria-label="Основная навигация">${tabs.map(([k,n,i])=>`<a href="#/${k}">${ico(i)}${n}</a>`).join('')}</nav><div class="header-actions"><button class="bookmarks" data-act="settings" title="Настройки" aria-label="Настройки">${ico('gear')}</button><button class="bookmarks" data-act="bookmarks" title="Избранное" aria-label="Открыть избранное">${ico('mark')}</button></div></div>`;
+  for (const link of $('nav').querySelectorAll('a')) {
+    const current = link.hash === '#/' + tab;
+    link.classList.toggle('current', current);
+    if (current) link.setAttribute('aria-current', 'page');
+    else link.removeAttribute('aria-current');
+  }
   const bread=`<div class="breadcrumbs"><a href="#/home">Мой курс</a>${ico('right')}<span>${labels[screen]}</span>${['word','lesson','setup'].includes(screen)?button('Назад','back','','breadback','back'):''}</div>`;
   $main.className=screen==='home'?'home':'inner';
   $main.innerHTML=bread+({marathon:marathonPage,exam:examPage,home:homepage,theory,lesson,dict:dictionary,word:detail,train:training,setup,quiz:round,results,coach:coachPage})[screen]();
