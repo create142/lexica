@@ -43,14 +43,15 @@ function edits(a,b){
   }
   return row[b.length];
 }
-function nearScore(input,form){
+function nearScore(input,form,latin=false){
   if(input===form)return 0;
   const a=input.replaceAll(' ',''), b=form.replaceAll(' ','');
   const length=Math.max(a.length,b.length);
   // Dictation often inserts spaces inside a Latin word (в это → вето).
   // Keep this a confirmation and still rank it against the entire dictionary.
   if(a===b && length>=3 && length<=140)return .01;
-  if(length<5 || length>140)return Infinity;
+  const shortLatin=latin && /^[a-z]{4}$/.test(input) && /^[a-z]{4}$/.test(form);
+  if((length<5 && !shortLatin) || length>140)return Infinity;
   const budget=Math.max(1,Math.min(3,Math.floor(length*.19)));
   if(Math.abs(a.length-b.length)>budget)return Infinity;
   const neg=s=>s.split(' ').filter(x=>['не','ни','без','non','нон','sine','синэ','сине'].includes(x)).join(' ');
@@ -69,7 +70,7 @@ function nearestWord(text,latin){
     const forms=latin?latinForms(word):russianForms(word);
     let score=Infinity,label='';
     for(const form of forms){
-      const cost=nearScore(input,latin?cleanVoice(form):ruClean(form));
+      const cost=nearScore(input,latin?cleanVoice(form):ruClean(form),latin);
       if(cost<score){score=cost;label=form;}
     }
     return {word,score,label:latin?word.la:label};
@@ -86,8 +87,9 @@ function closeMic() {
   clearTimeout(session.deadline);
   try { session.rec.abort(); } catch {}
 }
+const recognitionWarning='<p class="audio-note">Распознавание может исказить слово, пропустить часть фразы или принять посторонний звук за речь. Сверяйте распознанный текст с тем, что произнесли.</p>';
 function voiceControls() {
-  if(pendingVoice)return '<section class="feedback" role="status"><p>Браузер услышал: «'+esc(pendingVoice.text)+'».</p><strong>Вы имели в виду «'+esc(pendingVoice.label)+'»?</strong><div class="actions">'+button('Да, это мой ответ','voice-yes','','primary')+button('Нет, повторить','voice-no')+'</div></section>';
+  if(pendingVoice)return '<section class="feedback" role="status"><p>Браузер услышал: «'+esc(pendingVoice.text)+'».</p><strong>Вы имели в виду «'+esc(pendingVoice.label)+'»?</strong><div class="actions">'+button('Да, это мой ответ','voice-yes','','primary')+button('Нет, повторить','voice-no')+'</div></section>'+recognitionWarning;
   const R = window.SpeechRecognition || window.webkitSpeechRecognition;
   let control = '';
   if (capture) {
@@ -100,7 +102,7 @@ function voiceControls() {
   if(latin&&!capture)control=button('Микрофон · Latin Whisper','voice-whisper','','primary','mic')+control;
   const note = latin?'Whisper распознаёт латынь на устройстве. При первом запуске скачивается модель (около 293 МБ).':!R ? 'Здесь браузер не поддерживает голосовой ввод сайта. Используйте микрофон клавиатуры в поле ниже.' :
     (!browserVoiceAllowed ? 'При включении браузер может отправить звук в свою службу распознавания.' : '');
-  return '<div class="actions">'+control+'</div><p role="status">'+esc(examMessage || note)+'</p>'+
+  return recognitionWarning+'<div class="actions">'+control+'</div><p role="status">'+esc(examMessage || note)+'</p>'+
     (!capture ? '<details><summary>Ответ через клавиатуру или диктовку</summary><label>Ваш ответ<input class="search" id="voice-text" autocomplete="off" spellcheck="false"></label>'+button('Проверить ответ','voice-text')+'</details>' : '');
 }
 function voiceSubmit(text){

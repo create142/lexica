@@ -5,6 +5,7 @@ env.allowRemoteModels=false;
 env.localModelPath=new URL('./',self.location.href).href;
 env.backends.onnx.wasm.numThreads=1;
 let recognizer;
+let backend="wasm";
 const root=new URL('latin-model/',self.location.href);
 const originalFetch=self.fetch.bind(self);
 const manifests=originalFetch(new URL('manifest.json',root)).then(r=>r.json());
@@ -18,17 +19,20 @@ self.fetch=async (input,opts)=>{
   const chunks=(await manifests)[url.pathname.split('/').pop()];
   if(!url.href.startsWith(root.href+'onnx/')||!chunks)return originalFetch(input,opts);
   const parts=[];
-  for(const name of chunks){
-    const res=await originalFetch(new URL('onnx/'+name,root));
-    if(!res.ok)throw Error('Не удалось скачать модель.');
-    parts.push(await res.blob());
-    self.postMessage({type:'progress',message:'Загрузка модели: '+name.split('.')[0]+' · '+parts.length+'/'+chunks.length});
+  let completed=0;
+  for(let offset=0;offset<chunks.length;offset+=3){
+    parts.push(...await Promise.all(chunks.slice(offset,offset+3).map(async name=>{
+      const res=await originalFetch(new URL('onnx/'+name,root));
+      if(!res.ok)throw Error('Не удалось скачать модель.');
+      const part=await res.blob();
+      self.postMessage({type:'progress',message:'Загрузка модели: '+name.split('.')[0]+' · '+(++completed)+'/'+chunks.length});
+      return part;
+    })));
   }
   return new Response(new Blob(parts),{headers:{'Content-Type':'application/octet-stream'}});
 };
-self.onmessage=async({data})=>{
- try{
-  recognizer ||= await pipeline('automatic-speech-recognition','latin-model',{dtype:'q8',device:'wasm'});
+async function loadRecognizer(device){
+  const recognizer=await pipeline('automatic-speech-recognition','latin-model',{dtype:'q8',device});
   const model=recognizer.model;
   if(!model.lexicaCachePositions && model.sessions.decoder_model_merged.inputNames.includes('cache_position')){
     const forward=model._forward;
@@ -40,8 +44,31 @@ self.onmessage=async({data})=>{
     };
     model.lexicaCachePositions=true;
   }
+  return recognizer;
+}
+self.onmessage=async({data})=>{
+ try{
+  if(!recognizer){
+    if(navigator.gpu){
+      try{
+        const adapter=await navigator.gpu.requestAdapter();
+        if(adapter){recognizer=await loadRecognizer('webgpu');backend='webgpu';}
+      }catch{ /* Fall back to the CPU when GPU initialization fails. */ }
+    }
+    recognizer ||= await loadRecognizer('wasm');
+  }
   if(data.type==='load'){self.postMessage({type:'ready'});return;}
-  const result=await recognizer(data.audio,{language:'latin',task:'transcribe',max_new_tokens:64});
+  const options={language:'latin',task:'transcribe',max_new_tokens:32};
+  let result;
+  try{result=await recognizer(data.audio,options);}
+  catch(error){
+    if(backend!=='webgpu')throw error;
+    try{await recognizer.dispose();}catch{}
+    recognizer=null;
+    backend='wasm';
+    recognizer=await loadRecognizer('wasm');
+    result=await recognizer(data.audio,options);
+  }
   self.postMessage({type:'result',text:result.text.trim()});
  }catch(e){self.postMessage({type:'error',message:String(e.stack||e)});}
 };

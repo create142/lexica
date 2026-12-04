@@ -79,6 +79,7 @@ function goCoach(id){coach={id,view:'meaning',revealed:false};go('coach');}
 function meter(n,total){return `<div class="meter"><div class="fill" style="width:${Math.min(100,100*n/Math.max(1,total))}%"></div></div>`;}
 function head(title,desc=''){return `<h1>${title}</h1>${desc?`<p class="desc">${desc}</p>`:''}`;}
 function daily(){const d=new Date();return WORDS[Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/86400000)%WORDS.length];}
+const playbackWarning='<p class="audio-note">Озвучка синтезирована. Произношение или ударение в записи могут отличаться от подсказки «Как читать».</p>';
 function homepage(){
   const w=daily(), percent=Math.round(progress.seen.length/WORDS.length*100);
   const resources=[
@@ -93,7 +94,8 @@ function homepage(){
   ${button(quiz?'Продолжить занятие':'Начать занятие',quiz?'resume':'quick','','light','play')}</div></section>
   <div class="dashboard"><section class="resources"><h2>Разделы курса</h2><div class="courseitems">${resources.map(([v,title,sub,icon,color])=>`<button class="courseitem" data-act="nav" data-val="${v}"><span class="resicon ${color}">${ico(icon)}</span><span class="copy"><strong>${title}</strong><small>${sub}</small></span><span class="endchev">${ico('right')}</span></button>`).join('')}</div></section>
   <aside class="sidecards"><section class="daycard"><div class="dayheading">${ico('sun')} Выражение дня</div><div class="daycontent"><button class="dayword" data-act="word" data-val="${w.id}"><span lang="la">${esc(w.la)}</span></button><button class="dayaudio" data-act="listen" data-val="${w.id}" aria-label="Слушать выражение дня">${ico('sound')}</button></div><p>${esc(w.ru)}</p></section>
-  <section class="progresscard"><div class="progresstitle"><span>${ico('chart')} Мой прогресс</span><b>${percent}%</b></div>${meter(progress.seen.length,WORDS.length)}<small>Выучено выражений: ${progress.seen.length} из ${WORDS.length}</small></section></aside>
+  <section class="progresscard"><div class="progresstitle"><span>${ico('chart')} Мой прогресс</span><b>${percent}%</b></div>${meter(progress.seen.length,WORDS.length)}<small>Выучено выражений: ${progress.seen.length} из ${WORDS.length}</small></section>
+  <section class="credits" aria-label="Авторы проекта"><div class="meta">Авторы проекта</div><div class="credits-names"><strong>Александр</strong><span aria-hidden="true">·</span><strong>ChatGPT</strong></div></section></aside>
   </div>`;
 }
 function theory(){return head('Теория','Правила чтения и примеры из вашего словаря.')+`<div class="rows">${lessons.map((l,i)=>row(l[0],l[2].length+' примера из словаря','lesson',i,'book')).join('')}</div><p class="minilabel section">Правила чтения: Н. В. Маршалок, А. А. Панов, И. Л. Ульянова. «Латинский язык для юристов», занятие 1. Диф­тонг в cui: W. S. Allen, Vox Latina.</p>`;}
@@ -146,6 +148,7 @@ function render(){
   const bread=`<div class="breadcrumbs"><a href="#/home">Мой курс</a>${ico('right')}<span>${labels[screen]}</span>${['word','lesson','setup'].includes(screen)?button('Назад','back','','breadback','back'):''}</div>`;
   $main.className=screen==='home'?'home':'inner';
   $main.innerHTML=bread+({marathon:marathonPage,exam:examPage,home:homepage,theory,lesson,dict:dictionary,word:detail,train:training,setup,quiz:round,results,coach:coachPage})[screen]();
+  if($main.querySelector('[data-act="listen"], [data-act="slow"]'))$main.insertAdjacentHTML('beforeend',playbackWarning);
   document.title=labels[screen]+' · Lexica';
 }
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b || b.disabled)return;const a=b.dataset.act,v=b.dataset.val;
