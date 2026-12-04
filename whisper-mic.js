@@ -40,7 +40,7 @@ async function startLatinWhisper(){
    ctx=new (window.AudioContext||window.webkitAudioContext)();
    const resume=ctx.resume();resume.catch(()=>{});
    status('Готовим латинскую модель. Первая загрузка может занять несколько минут…');
-   whisperWorker ||= new Worker('whisper-worker.js',{type:'module'});
+   whisperWorker ||= new Worker('whisper-worker.js?v=audio2',{type:'module'});
    whisperWorker.onerror=()=>fail('Не удалось запустить Whisper. Доступно распознавание браузером.');
    whisperWorker.onmessage=async({data})=>{
      if(ended)return;

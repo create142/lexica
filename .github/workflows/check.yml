@@ -1,0 +1,43 @@
+name: Check Latin Whisper in Chromium
+on: {push: {branches: [latin-whisper-speed-check]}}
+permissions: {contents: read}
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          python -m http.server 8888 >/tmp/lexica-http.log 2>&1 &
+          npm install playwright@1.55.0
+          npx playwright install chromium
+          node --input-type=module <<'JS'
+          import { chromium } from 'playwright';
+          const browser=await chromium.launch({args:['--no-sandbox']});
+          const page=await browser.newPage();
+          page.on('console',m=>console.log(m.text().slice(-800)));
+          await page.goto('http://localhost:8888');
+          await page.getByText('Александр',{exact:true}).waitFor();
+          await page.goto('http://localhost:8888/#/exam');
+          await page.getByRole('button',{name:'Вытянуть билет'}).click();
+          await page.getByText('Распознавание может исказить',{exact:false}).waitFor();
+          const start=Date.now();
+          const result=await page.evaluate(async()=>{
+            const wav=await fetch('audio/87.wav').then(r=>r.arrayBuffer());
+            const ctx=new OfflineAudioContext(1,16000,16000);
+            const audio=(await ctx.decodeAudioData(wav)).getChannelData(0);
+            const worker=new Worker('whisper-worker.js',{type:'module'});
+            return await new Promise((ok,fail)=>{
+              worker.onerror=e=>fail(Error(e.message));
+              worker.onmessage=({data})=>{
+                if(data.type==='error')fail(Error(data.message));
+                if(data.type==='ready')worker.postMessage({type:'transcribe',audio});
+                if(data.type==='result')ok(data.text);
+              };
+              worker.postMessage({type:'load'});
+            });
+          });
+          console.log('Transcription of dictionary veto:',result, 'milliseconds',Date.now()-start);
+          if(!result)process.exitCode=1;
+          await browser.close();
+          JS

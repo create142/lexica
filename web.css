@@ -34,3 +34,9 @@ footer{border-top:1px solid var(--line);color:#667466}footer>div{display:flex;ga
   .inner .actions > button { min-height: 44px; }
   .dashboard > *, .courseitem, .daycontent { min-width: 0; }
 }
+
+.credits{padding:18px 22px;border:1px solid #e4d8c0;border-radius:15px;background:#fffefa;color:var(--ink)}
+.credits .meta{color:#806139;margin-bottom:6px}
+.credits-names{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;font:400 clamp(22px,3vw,30px)/1.2 Georgia,serif}
+.credits-names strong{font-weight:400}.credits-names span{color:#947443}
+.audio-note{font-size:.875rem;line-height:1.5;color:var(--muted);max-width:70ch;margin:12px 0}
