@@ -219,3 +219,16 @@ document.addEventListener('click',e=>{
   go(page,true);
 });
 openRoute();
+
+const updatesDialog = $('updates');
+const release = updatesDialog.dataset.release;
+const seenKey = 'lexica-last-seen-release';
+
+function showUpdates() {
+  updatesDialog.showModal();
+  try { localStorage.setItem(seenKey, release); } catch {}
+}
+$('show-updates').addEventListener('click', showUpdates);
+let lastSeen = null;
+try { lastSeen = localStorage.getItem(seenKey); } catch {}
+if (lastSeen !== release) showUpdates();

@@ -34,7 +34,7 @@
 @media(min-width:620px){main{padding:24px 26px 110px}.hero{padding:32px;min-height:245px}.hero:after{background-position:center,right 10px bottom -44px;background-size:auto,440px auto}.grid{gap:14px}.tile{padding:19px}.hero h1{margin:16px 0 22px}}
 @media(max-width:350px){main{padding-left:12px;padding-right:12px}.top{padding-inline:12px}.grid{gap:6px}.tile{padding:11px}.topname{font-size:12px}}
 
-details.word>summary{cursor:pointer;min-height:44px;padding-block:10px}details.word[open]>summary{margin-bottom:8px;border-bottom:1px solid var(--line)}</style><link rel="stylesheet" href="web.css?v=themes1"><script defer src="words.js"></script><script defer src="notes.js"></script><script defer src="whisper-mic.js?v=audio2"></script><script defer src="voice.js?v=audio2"></script><script defer src="exam.js?v=restart3"></script><script defer src="marathon.js?v=restart3"></script><script defer src="app.js?v=recall1"></script></head>
+details.word>summary{cursor:pointer;min-height:44px;padding-block:10px}details.word[open]>summary{margin-bottom:8px;border-bottom:1px solid var(--line)}</style><link rel="stylesheet" href="web.css?v=notes1"><script defer src="words.js"></script><script defer src="notes.js"></script><script defer src="whisper-mic.js?v=audio2"></script><script defer src="voice.js?v=audio2"></script><script defer src="exam.js?v=restart3"></script><script defer src="marathon.js?v=restart3"></script><script defer src="app.js?v=notes1"></script></head>
 <body><a href="#screen" class="skip">К содержанию</a><header id="bar"></header><main id="screen" tabindex="-1"></main><footer><div><span class="footerbrand">Lexica</span> <span>Юридическая латынь</span></div></footer><div id="notice" role="status"></div><dialog id="settings" aria-labelledby="settings-heading">
   <form method="dialog">
     <h2 id="settings-heading">Настройки</h2>
@@ -46,6 +46,20 @@ details.word>summary{cursor:pointer;min-height:44px;padding-block:10px}details.w
       <label><input type="radio" name="theme" value="holiday"> Новогодняя</label>
     </fieldset>
     <fieldset class="theme-options"><legend>Словарь</legend><label><input id="hide-latin" type="checkbox"> Скрывать латынь и чтение до нажатия</label></fieldset>
+    <button type="button" class="secondary wide" id="show-updates">Что нового</button>
     <button class="primary wide">Готово</button>
+  </form>
+</dialog>
+<dialog id="updates" data-release="2026-12-10" aria-labelledby="updates-title">
+  <form method="dialog">
+    <p class="meta"><time datetime="2026-12-10">10 декабря 2026</time></p>
+    <h2 id="updates-title">Что нового в Lexica</h2>
+    <ul class="release-list">
+      <li><strong>Словарь для самопроверки</strong><p>В настройках можно скрыть латынь и чтение. Вспомни выражение по переводу и нажми на карточку, чтобы проверить себя.</p></li>
+      <li><strong>Четыре темы оформления</strong><p>Выбери светлую, тёмную или новогоднюю тему. Системная тема следует настройкам устройства.</p></li>
+      <li><strong>Улучшения для телефона</strong><p>Карточки словаря выровнены по ширине, а меню сохраняет фокус при переходах.</p></li>
+      <li><strong>Голосовая практика</strong><p>Latin Whisper загружает модель по частям параллельно. Если распознанное слово близко к словарному, сайт предложит подтвердить ответ.</p></li>
+    </ul>
+    <button class="primary wide">Понятно</button>
   </form>
 </dialog></body></html>
