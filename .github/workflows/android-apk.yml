@@ -33,7 +33,9 @@ jobs:
           "$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)" verify --verbose Lexica-Android.apk
           unzip -Z1 Lexica-Android.apk | grep -Fx assets/index.html
           test "$(unzip -Z1 Lexica-Android.apk | grep -c '^assets/audio/.*\.wav$')" -eq 89
+          unzip -p Lexica-Android.apk assets/index.html | grep -q 'id="hide-latin"'
+          zip -q Lexica-Android.zip Lexica-Android.apk
           sha256sum Lexica-Android.apk > SHA256.txt
       - name: Publish APK
         env: {GH_TOKEN: "${{ github.token }}"}
-        run: gh release create lexica-android-v1 Lexica-Android.apk SHA256.txt --target "$GITHUB_SHA" --title "Lexica для Android" --notes "Android 8+. Словарь и озвучка в комплекте. Модель Latin Whisper загружается отдельно."
+        run: gh release create lexica-android-v1.1 Lexica-Android.apk Lexica-Android.zip SHA256.txt --target "$GITHUB_SHA" --title "Lexica для Android" --notes "Android 8+. Словарь и озвучка в комплекте. Модель Latin Whisper загружается отдельно."
