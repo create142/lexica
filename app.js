@@ -105,7 +105,12 @@ function norm(s){return s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowe
 function candidates(v){if(v==='star')return WORDS.filter(w=>progress.star.includes(w.id));if(v==='weak')return WORDS.filter(w=>progress.weak.includes(w.id));if(v==='all')return WORDS;return WORDS.filter(w=>w.group===Number(v));}
 function scopes(value){return [['all','Все выражения'],['star','Избранное'],['weak','Мои ошибки'],...groups.map((g,i)=>[String(i),g])].map(([v,n])=>`<option value="${v}" ${v===value?'selected':''}>${esc(n)}</option>`).join('');}
 function list(){const q=norm(source.trim());return candidates(filter).filter(w=>norm([w.la,w.ru,w.say,...w.refs].join(' ')).includes(q));}
-function wordRows(){const ws=list();return `<div class="sectionhead"><span class="minilabel">Найдено: ${ws.length}</span></div><div class="rows">${ws.map(w=>`<button class="word" data-act="word" data-val="${w.id}"><div class="latin">${esc(w.la)}</div><small>Как читать · ${esc(w.say)}</small><div>${esc(w.ru)}</div></button>`).join('')||'<p class="mutedbox">Здесь пока нет выражений. Измените запрос или выберите другую подборку.</p>'}</div>`;}
+let hideDictionaryLatin=false;
+try { hideDictionaryLatin=localStorage.getItem('lexica-hide-dictionary-latin')==='true'; } catch {}
+function recallRow(w){
+  return `<details class="word"><summary>${esc(w.ru)}</summary><div class="latin" lang="la">${esc(w.la)}</div><small>Как читать · ${esc(w.say)}</small>${button('Открыть карточку','word',w.id,'linebutton')}</details>`;
+}
+function wordRows(){const ws=list();return `<div class="sectionhead"><span class="minilabel">Найдено: ${ws.length}</span></div><div class="rows">${ws.map(w=>hideDictionaryLatin?recallRow(w):`<button class="word" data-act="word" data-val="${w.id}"><div class="latin">${esc(w.la)}</div><small>Как читать · ${esc(w.say)}</small><div>${esc(w.ru)}</div></button>`).join('')||'<p class="mutedbox">Здесь пока нет выражений. Измените запрос или выберите другую подборку.</p>'}</div>`;}
 function dictionary(){return head('Словарь')+`<label for="search">Поиск по словарю</label><input class="search" id="search" placeholder="Латынь, чтение или перевод" value="${esc(source)}"><label for="filter">Подборка</label><select id="filter">${scopes(filter)}</select><section class="topgap" id="matches">${wordRows()}</section>`;}
 function detail(){const w=words.get(activeId),star=progress.star.includes(w.id);const selected=list();const shown=selected.some(x=>x.id===w.id)?selected:[w];const at=shown.findIndex(x=>x.id===w.id);
 return `<div class="meta">${esc(groups[w.group])}</div><article class="panel detail"><div class="line"><small>№ ${w.refs.join(', ')} в таблице</small>${button(star?'В избранном':'В избранное','star',w.id,'chip '+(star?'sel':''),'mark')}</div><h1 class="phrase">${esc(w.la)}</h1><div class="meta">Как читать</div><p class="reading">${esc(w.say)}</p>${button('Слушать','listen',w.id,'secondary','sound')}<div class="rule"></div><div class="meta">Перевод</div><p class="translation">${esc(w.ru)}</p></article>${row('Разобрать с помощником','Объяснение, ассоциация или упражнение','coach',w.id,'spark')}<div class="controls"><button class="secondary" data-act="step" data-val="${shown[at-1]?.id||''}" ${at<=0?'disabled':''}>Назад</button><small>${at+1} из ${shown.length}</small><button class="secondary" data-act="step" data-val="${shown[at+1]?.id||''}" ${at>=shown.length-1?'disabled':''}>Далее</button></div>`;}
@@ -175,6 +180,7 @@ case 'star':setIn(progress.star,v,!progress.star.includes(v));save();render();br
 case 'listen':play(v,false,b);break;case 'slow':play(v,true,b);break;
 case 'settings': {
   const dialog=$('settings');
+  $('hide-latin').checked=hideDictionaryLatin;
   dialog.querySelector('input[value="'+window.lexicaTheme.value+'"]').checked=true;
   dialog.showModal();
   break;
@@ -195,6 +201,11 @@ case 'coachview':stopAudio();coach.view=v;coach.revealed=false;render();break;
 case 'reveal':coach.revealed=true;render();break;
 }});
 $('settings').addEventListener('change', e => {
+  if(e.target.id==='hide-latin'){
+    hideDictionaryLatin=e.target.checked;
+    try { localStorage.setItem('lexica-hide-dictionary-latin',String(hideDictionaryLatin)); } catch {}
+    if(screen==='dict')$('matches').innerHTML=wordRows();
+  }
   if(e.target.name==='theme')window.lexicaTheme.set(e.target.value);
 });
 document.addEventListener('input',e=>{if(e.target.id==='search'){source=e.target.value;$('matches').innerHTML=wordRows();}});
