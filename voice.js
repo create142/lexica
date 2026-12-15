@@ -27,6 +27,7 @@ function latinAnswer(word,text) {
 }
 let pendingVoice=null;
 function voiceQuestion(){
+  if(screen==='custom')return customVoice();
   if(screen==='exam' && ticket?.status==='active' && !ticket.feedback)
     return {word:words.get(ticket.deck[ticket.answers.length]),latin:true};
   if(screen==='marathon' && marInside && marRun()?.phase==='ask')
@@ -100,7 +101,9 @@ function voiceControls() {
   }
   const latin=voiceQuestion()?.latin;
   if(latin&&!capture)control=button('Микрофон · Latin Whisper','voice-whisper','','primary','mic')+control;
-  const note = latin?'Whisper распознаёт латынь на устройстве. При первом запуске скачивается модель (около 293 МБ).':!R ? 'Здесь браузер не поддерживает голосовой ввод сайта. Используйте микрофон клавиатуры в поле ниже.' :
+  const nativeRu=screen==='custom'&&!latin&&location.hostname==='appassets.androidplatform.net';
+  if(nativeRu&&!capture)control=button('Микрофон Android','ct-native','','primary','mic');
+  const note = nativeRu?'Системная служба Android может обработать звук онлайн.':latin?'Whisper распознаёт латынь на устройстве. При первом запуске скачивается модель (около 293 МБ).':!R ? 'Здесь браузер не поддерживает голосовой ввод сайта. Используйте микрофон клавиатуры в поле ниже.' :
     (!browserVoiceAllowed ? 'При включении браузер может отправить звук в свою службу распознавания.' : '');
   return recognitionWarning+'<div class="actions">'+control+'</div><p role="status">'+esc(examMessage || note)+'</p>'+
     (!capture ? '<details><summary>Ответ через клавиатуру или диктовку</summary><label>Ваш ответ<input class="search" id="voice-text" autocomplete="off" spellcheck="false"></label>'+button('Проверить ответ','voice-text')+'</details>' : '');
@@ -110,7 +113,7 @@ function voiceSubmit(text){
   const q=voiceQuestion();
   if(!q)return;
   const matches=w=>q.latin?latinAnswer(w,text):matchesRussian(w,text);
-  if(matches(q.word)){gradeVoice(true,text);return;}
+  if(matches(q.word)||(screen==='custom'&&!q.latin&&customForms(q.word,false).includes(customClean(text))&&customClean(text))){gradeVoice(true,text);return;}
   if(!WORDS.some(matches)){
     const candidate=nearestWord(text,q.latin);
     if(candidate){
@@ -123,6 +126,7 @@ function voiceSubmit(text){
 function gradeVoice(ok,text){
   const q=voiceQuestion();
   if(!q)return;
+  if(screen==='custom')return customGrade(ok,text);
   if(screen==='exam')submitExam(ok?q.word.id:null,text);
   else gradeMar(ok,text);
 }

@@ -48,6 +48,7 @@ function route(){
 }
 function navigate(page,tab=false,replace=false){
   stopAudio();
+  if(screen==='custom' && page!==screen){leaveExam();customNative=null;}
   if(screen==='exam' && page!=='exam')leaveExam();
   if(screen==='marathon' && page!==screen)leaveMarathon();
   if(tab && page==='dict' && filter!=='star')source='';
@@ -57,12 +58,12 @@ function navigate(page,tab=false,replace=false){
   render();scrollTo(0,0);
 }
 function go(page,tab=false){navigate(page,tab);}
-function fallbackPage(){return ({word:'dict',lesson:'theory',setup:'train',quiz:'train',results:'train'})[screen]||'home';}
+function fallbackPage(){return ({custom:'train',word:'dict',lesson:'theory',setup:'train',quiz:'train',results:'train'})[screen]||'home';}
 function openRoute(){
   leaveMarathon();
   leaveExam();
   const [page,id]=location.hash.slice(2).split('/');
-  const valid=['home','theory','lesson','dict','word','train','setup','quiz','results','coach','exam','marathon'];
+  const valid=['home','theory','lesson','dict','word','train','setup','quiz','results','coach','exam','marathon','custom'];
   screen=valid.includes(page)?page:'home';
   if(screen==='word'){if(words.has(id))activeId=id;else screen='dict';}
   if(screen==='coach' && words.has(id) && coach.id!==id)coach={id,view:'meaning',revealed:false};
@@ -114,7 +115,7 @@ function wordRows(){const ws=list();return `<div class="sectionhead"><span class
 function dictionary(){return head('Словарь')+`<label for="search">Поиск по словарю</label><input class="search" id="search" placeholder="Латынь, чтение или перевод" value="${esc(source)}"><label for="filter">Подборка</label><select id="filter">${scopes(filter)}</select><section class="topgap" id="matches">${wordRows()}</section>`;}
 function detail(){const w=words.get(activeId),star=progress.star.includes(w.id);const selected=list();const shown=selected.some(x=>x.id===w.id)?selected:[w];const at=shown.findIndex(x=>x.id===w.id);
 return `<div class="meta">${esc(groups[w.group])}</div><article class="panel detail"><div class="line"><small>№ ${w.refs.join(', ')} в таблице</small>${button(star?'В избранном':'В избранное','star',w.id,'chip '+(star?'sel':''),'mark')}</div><h1 class="phrase">${esc(w.la)}</h1><div class="meta">Как читать</div><p class="reading">${esc(w.say)}</p>${button('Слушать','listen',w.id,'secondary','sound')}<div class="rule"></div><div class="meta">Перевод</div><p class="translation">${esc(w.ru)}</p></article>${row('Разобрать с помощником','Объяснение, ассоциация или упражнение','coach',w.id,'spark')}<div class="controls"><button class="secondary" data-act="step" data-val="${shown[at-1]?.id||''}" ${at<=0?'disabled':''}>Назад</button><small>${at+1} из ${shown.length}</small><button class="secondary" data-act="step" data-val="${shown[at+1]?.id||''}" ${at>=shown.length-1?'disabled':''}>Далее</button></div>`;}
-function training(){return head('Практика','Выберите, что хотите потренировать.')+(quiz?`<div class="mutedbox">${row('Продолжить занятие',modes[quiz.mode][0]+' · '+(quiz.index+1)+' из '+quiz.ids.length,'resume','','quiz')}</div>`:'')+`<div class="rows">${row('Марафон','Весь словарь · два направления перевода','go','marathon','layers')}${row('Устный зачёт','Случайный билет · ответы в микрофон','go','exam','mic')}${Object.entries(modes).map(([k,m])=>row(m[0],m[1],'mode',k,m[2])).join('')}</div><div class="section">${row('Мои ошибки',progress.weak.length+' на повторение','errors','','mark')}</div>`;}
+function training(){return head('Практика','Выберите, что хотите потренировать.')+(quiz?`<div class="mutedbox">${row('Продолжить занятие',modes[quiz.mode][0]+' · '+(quiz.index+1)+' из '+quiz.ids.length,'resume','','quiz')}</div>`:'')+`<div class="rows">${row('Свой тест','Выберите выражения и способ ответа','go','custom','quiz')}${row('Марафон','Весь словарь · два направления перевода','go','marathon','layers')}${row('Устный зачёт','Случайный билет · ответы в микрофон','go','exam','mic')}${Object.entries(modes).map(([k,m])=>row(m[0],m[1],'mode',k,m[2])).join('')}</div><div class="section">${row('Мои ошибки',progress.weak.length+' на повторение','errors','','mark')}</div>`;}
 function setup(){const eligible=candidates(pool).length;return head(modes[mode][0],modes[mode][1]+'.')+`<label for="pool">Слова для занятия</label><select id="pool">${scopes(pool)}</select><label>Количество карточек</label><div class="chips">${[5,10,20].map(n=>button(String(n),'count',n,'chip '+(count===n?'sel':''))).join('')}</div><p class="minilabel">${eligible?'В занятии будет карточек: '+Math.min(eligible,count):'В этой подборке пока нет выражений.'}</p>${quiz?'<p class="mutedbox">Начав новое занятие, вы замените незавершённую серию. Результаты данных ответов уже сохранены.</p>':''}<button data-act="start" class="primary wide" ${eligible?'':'disabled'}>Начать тренировку</button>`;}
 function shuffle(arr){const result=[...arr];for(let i=result.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[result[i],result[j]]=[result[j],result[i]];}return result;}
 function makeQuestion(){const id=quiz.ids[quiz.index],w=words.get(id),key=quiz.mode==='rl'?'la':'ru';const others=shuffle(WORDS.filter(x=>x.id!==id && norm(x[key])!==norm(w[key]) && norm(x.la)!==norm(w.la)));const seen=new Set([norm(w[key])]);const picks=[id];for(const other of others){if(!seen.has(norm(other[key]))){seen.add(norm(other[key]));picks.push(other.id);}if(picks.length===4)break;}quiz.opts=shuffle(picks);quiz.answer=null;quiz.flipped=false;}
@@ -144,10 +145,10 @@ function coachPage(){
     <section class="panel detail"><div class="meta">${esc(groups[w.group])}</div><h2 class="phrase" lang="la">${esc(w.la)}</h2>${button('Слушать','listen',w.id,'secondary','sound')}</section>
     <div class="chips">${panes.map(([key,title])=>button(title,'coachview',key,'chip '+(key===view?'sel':''))).join('')}</div><section class="panel coachanswer" aria-live="polite">${content}</section>`;
 }
-const labels={marathon:'Марафон',exam:'Устный зачёт',home:'Главная',dict:'Словарь',train:'Практика',coach:'Помощник',theory:'Теория',word:'Карточка',lesson:'Правила чтения',setup:'Настройка занятия',quiz:'Занятие',results:'Результаты'};
+const labels={custom:'Свой тест',marathon:'Марафон',exam:'Устный зачёт',home:'Главная',dict:'Словарь',train:'Практика',coach:'Помощник',theory:'Теория',word:'Карточка',lesson:'Правила чтения',setup:'Настройка занятия',quiz:'Занятие',results:'Результаты'};
 Object.assign(paths,{mic:'M9 6a3 3 0 0 1 6 0v6a3 3 0 0 1-6 0z M5 11v1a7 7 0 0 0 14 0v-1 M12 19v3 M9 22h6',play:'M7 4.5 20 12 7 19.5z',grid:'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',lexicon:'M3 4h6v16H3z M9 4h5v16H9z M15 5l4-1 4 15-4 1z M5 7h2 M5 17h2',layers:'m2 8 10-5 10 5-10 5z M3 12l9 5 9-5 M3 16l9 5 9-5',chart:'M4 20V12h3v8z M10 20V8h3v12z M16 20V3h3v17z',sun:'M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5 M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0'});
 function render(){
-  const tab=({marathon:'train',exam:'train',theory:'home',lesson:'home',word:'dict',setup:'train',quiz:'train',results:'train'})[screen]||screen;
+  const tab=({custom:'train',marathon:'train',exam:'train',theory:'home',lesson:'home',word:'dict',setup:'train',quiz:'train',results:'train'})[screen]||screen;
   const tabs=[['home','Главная','home'],['dict','Словарь','book'],['train','Практика','layers'],['coach','Помощник','spark']];
   if (!$('nav')) $('bar').innerHTML=`<div class="headerinner"><a class="brand" href="#/home"><img src="icon.svg" width="38" height="38" alt="">Lexica</a><nav id="nav" aria-label="Основная навигация">${tabs.map(([k,n,i])=>`<a href="#/${k}">${ico(i)}${n}</a>`).join('')}</nav><div class="header-actions"><button class="bookmarks" data-act="settings" title="Настройки" aria-label="Настройки">${ico('gear')}</button><button class="bookmarks" data-act="bookmarks" title="Избранное" aria-label="Открыть избранное">${ico('mark')}</button></div></div>`;
   for (const link of $('nav').querySelectorAll('a')) {
@@ -158,12 +159,13 @@ function render(){
   }
   const bread=`<div class="breadcrumbs"><a href="#/home">Мой курс</a>${ico('right')}<span>${labels[screen]}</span>${['word','lesson','setup'].includes(screen)?button('Назад','back','','breadback','back'):''}</div>`;
   $main.className=screen==='home'?'home':'inner';
-  $main.innerHTML=bread+({marathon:marathonPage,exam:examPage,home:homepage,theory,lesson,dict:dictionary,word:detail,train:training,setup,quiz:round,results,coach:coachPage})[screen]();
+  $main.innerHTML=bread+({custom:customPage,marathon:marathonPage,exam:examPage,home:homepage,theory,lesson,dict:dictionary,word:detail,train:training,setup,quiz:round,results,coach:coachPage})[screen]();
   if($main.querySelector('[data-act="listen"], [data-act="slow"]'))$main.insertAdjacentHTML('beforeend',playbackWarning);
   document.title=labels[screen]+' · Lexica';
 }
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b || b.disabled)return;const a=b.dataset.act,v=b.dataset.val;
 if(a.startsWith('voice-')){voiceAction(a);return;}
+if(a.startsWith('ct-')){customAction(a,v);return;}
 if(a.startsWith('mar-')){marathonAction(a,v);return;}
 switch(a){
 case 'exam-start':newTicket();break;
@@ -219,3 +221,16 @@ document.addEventListener('click',e=>{
   go(page,true);
 });
 openRoute();
+
+const updatesDialog = $('updates');
+const release = updatesDialog.dataset.release;
+const seenKey = 'lexica-last-seen-release';
+
+function showUpdates() {
+  updatesDialog.showModal();
+  try { localStorage.setItem(seenKey, release); } catch {}
+}
+$('show-updates').addEventListener('click', showUpdates);
+let lastSeen = null;
+try { lastSeen = localStorage.getItem(seenKey); } catch {}
+if (lastSeen !== release) showUpdates();
