@@ -102,3 +102,18 @@ html[data-theme="holiday"]{
 .release-list li{padding:10px 0;border-top:1px solid var(--line)}
 .release-list strong{color:var(--ink)}
 .release-list p{margin:4px 0 0;color:var(--muted);font-size:.94rem;line-height:1.45}
+
+.ct{overflow-wrap:anywhere}
+.ct-pick{border:0;padding:0;min-width:0;margin:0 0 18px;display:flex;flex-wrap:wrap;gap:8px}
+.ct-pick legend{font-weight:700;margin-bottom:8px}
+.ct-pick label,.ct-item{display:flex;gap:9px;align-items:center;cursor:pointer;min-height:44px;padding:9px 12px;color:var(--ink)}
+.ct-pick label{border:1px solid var(--line);border-radius:14px}
+.ct-pick label:has(:checked),.ct-item:has(:checked){background:var(--pale)}
+.ct input:is([type=checkbox],[type=radio]){width:19px;height:19px;flex:none;margin:0;accent-color:#28755e}
+.ct-list{border:1px solid var(--line);border-radius:14px;max-height:clamp(195px,36vh,390px);overflow:auto}
+.ct-item+.ct-item{border-top:1px solid var(--line)}
+.ct-item small{display:block;color:var(--muted);font-size:.92rem}
+.ct .search{width:100%;font-size:16px}
+.ct button:disabled{opacity:.55}
+.ct .actions{flex-wrap:wrap;margin-block:12px}
+.ct h2{line-height:1.26;font-size:clamp(1.25rem,4vw,1.8rem)}
