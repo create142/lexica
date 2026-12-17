@@ -40,13 +40,24 @@ const customAliases={
 function customClean(s){
   return s.toLowerCase().replace(/ё/g,'е').replace(/[\u0300-\u036f]/g,'').replace(/[^а-яйa-z0-9]+/g,' ').trim();
 }
+// Normalize both the user's spelling and the dictionary reading, only for Latin targets.
+function customAnswerKey(s,latin){
+  if(!latin)return customClean(s);
+  return customClean(s.normalize('NFC').replace(/[À-ž]/g,c=>c.normalize('NFD')))
+    .replace(/э/g,'е');
+}
+const customFormCache=[new WeakMap(),new WeakMap()];
 function customForms(w,latin){
-  const forms=latin?latinForms(w).filter(x=>/[a-z]/i.test(x)):
+  const cache=customFormCache[latin?1:0];
+  if(cache.has(w))return cache.get(w);
+  const forms=latin?latinForms(w):
     [...russianForms(w),...(customAliases[w.id]||'').split('|')];
-  return [...new Set(forms.flatMap(x=>[x,x.replace(/\([^)]*\)/g,' ')]).map(customClean).filter(Boolean))];
+  const result=[...new Set(forms.flatMap(x=>[x,x.replace(/\([^)]*\)/g,' ')]).map(x=>customAnswerKey(x,latin)).filter(Boolean))];
+  cache.set(w,result);
+  return result;
 }
 function customMatches(w,text,latin){
-  const input=customClean(text);
+  const input=customAnswerKey(text,latin);
   if(!input||input.length>400)return false;
   const forms=customForms(w,latin);
   if(forms.includes(input))return true;
@@ -145,7 +156,7 @@ function customPage(){
       (!ok&&text&&customMode==='type'?button('Засчитать по смыслу','ct-credit','','chip'):'')+'</section>'+button(r.index+1===r.deck.length?'Результаты':'Дальше','ct-next','','primary wide');
   }else{
     if(customMode==='choice')body='<div class="optlist">'+r.options.map((x,i)=>'<button class="option" data-act="ct-option" data-val="'+x.id+'"><span class="tag">'+'АБВГ'[i]+'</span>'+esc(x[field])+'</button>').join('')+'</div>';
-    if(customMode==='type')body='<form id="ct-form"><label>Ваш ответ<input id="ct-input" class="search" required maxlength="400" autocomplete="off" spellcheck="false" lang="'+(customLatin?'la':'ru')+'"></label><p class="audio-note">Учитываем небольшие опечатки и знакомые варианты перевода. Если смысл совпал, ответ можно засчитать вручную.</p><button class="primary wide">Проверить</button></form>';
+    if(customMode==='type')body='<form id="ct-form"><label>Ваш ответ<input id="ct-input" class="search" required maxlength="400" autocomplete="off" spellcheck="false" autocapitalize="off" autocorrect="off"></label><p class="audio-note">'+(customLatin?'Пишите на латыни или передайте звучание русскими буквами. Ударения можно пропустить. Учитываем е и э, а также небольшую опечатку.':'Учитываем небольшие опечатки и знакомые варианты перевода. Если смысл совпал, ответ можно засчитать вручную.')+'</p><button class="primary wide">Проверить</button></form>';
     if(customMode==='mic')body='<p class="examnote">Проверяется выражение целиком, без оценки ударения.</p>'+voiceControls();
     body+='<div class="actions">'+button('Не знаю · показать ответ','ct-skip')+'</div>';
   }
