@@ -7,6 +7,7 @@ jobs:
     timeout-minutes: 18
     steps:
       - uses: actions/checkout@v4
+      - run: node tests/reading.cjs && node tests/timer.cjs
       - uses: actions/setup-java@v4
         with: {distribution: temurin, java-version: '17'}
       - uses: gradle/actions/setup-gradle@v4
@@ -36,8 +37,10 @@ jobs:
           unzip -p Lexica-Android.apk assets/index.html | grep -q 'id="hide-latin"'
           unzip -Z1 Lexica-Android.apk | grep -Fx assets/custom.js
           unzip -p Lexica-Android.apk assets/index.html | grep -q 'custom.js'
+          unzip -p Lexica-Android.apk assets/custom.js | cmp - custom.js
+          unzip -p Lexica-Android.apk assets/marathon.js | cmp - marathon.js
           zip -q Lexica-Android.zip Lexica-Android.apk
           sha256sum Lexica-Android.apk > SHA256.txt
       - name: Publish APK
         env: {GH_TOKEN: "${{ github.token }}"}
-        run: gh release create lexica-android-v1.2 Lexica-Android.apk Lexica-Android.zip SHA256.txt --target "$GITHUB_SHA" --title "Lexica для Android" --notes "Android 8+. Свой тест, три режима ответа. Устанавливается отдельно от 1.1. Словарь и озвучка в комплекте. Модель Latin Whisper загружается отдельно."
+        run: gh release create lexica-android-v1.3 Lexica-Android.apk Lexica-Android.zip SHA256.txt --target "$GITHUB_SHA" --title "Lexica для Android" --notes "Android 8+. В «Своём тесте» можно вводить латынь или чтение русскими буквами. Добавлен таймер марафона. Устанавливается отдельно от 1.2. Словарь и озвучка в комплекте. Модель Latin Whisper загружается отдельно."
