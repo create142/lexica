@@ -3,6 +3,18 @@ let ticket;
 try{ticket=JSON.parse(localStorage.getItem(examKey));}catch{ticket=null;}
 
 function storeTicket(){try{localStorage.setItem(examKey,JSON.stringify(ticket));}catch{}}
+if(ticket?.deck.includes('89')){
+  const i=ticket.deck.indexOf('89');
+  ticket.deck.splice(i,1);
+  ticket.deck.push(WORDS.find(w=>!ticket.deck.includes(w.id)).id);
+  if(i<ticket.answers.length){
+    const removed=ticket.answers.splice(i,1)[0];
+    if(i===ticket.answers.length)ticket.feedback=false;
+    if(!removed.right)ticket.total=Math.max(5,ticket.total-1);
+    if(ticket.answers.filter(a=>a.right).length<5)ticket.status='active';
+  }
+  storeTicket();
+}
 function newTicket(){
   stopAudio();closeMic();examMessage='';
   const deck=shuffle(WORDS).slice(0,15).map(w=>w.id);

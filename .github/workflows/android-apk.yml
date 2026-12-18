@@ -7,7 +7,7 @@ jobs:
     timeout-minutes: 18
     steps:
       - uses: actions/checkout@v4
-      - run: node tests/reading.cjs && node tests/timer.cjs
+      - run: node tests/reading.cjs && node tests/timer.cjs && node tests/written.cjs
       - uses: actions/setup-java@v4
         with: {distribution: temurin, java-version: '17'}
       - uses: gradle/actions/setup-gradle@v4
@@ -17,7 +17,8 @@ jobs:
           dst=android/src/main/assets
           mkdir -p "$dst"
           cp index.html *.css app.js custom.js words.js notes.js exam.js marathon.js voice.js whisper-*.js *.svg *.webp "$dst/"
-          cp -r audio "$dst/"
+          mkdir -p "$dst/audio"
+          for wav in audio/*.wav; do if [ "$wav" != audio/89.wav ]; then cp "$wav" "$dst/audio/"; fi; done
           python - <<'PY'
           from pathlib import Path
           p=Path('android/src/main/assets/whisper-worker.js')
@@ -33,7 +34,7 @@ jobs:
           cp android/build/outputs/apk/debug/*.apk Lexica-Android.apk
           "$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)" verify --verbose Lexica-Android.apk
           unzip -Z1 Lexica-Android.apk | grep -Fx assets/index.html
-          test "$(unzip -Z1 Lexica-Android.apk | grep -c '^assets/audio/.*\.wav$')" -eq 89
+          test "$(unzip -Z1 Lexica-Android.apk | grep -c '^assets/audio/.*\.wav$')" -eq 88
           unzip -p Lexica-Android.apk assets/index.html | grep -q 'id="hide-latin"'
           unzip -Z1 Lexica-Android.apk | grep -Fx assets/custom.js
           unzip -p Lexica-Android.apk assets/index.html | grep -q 'custom.js'
@@ -43,4 +44,4 @@ jobs:
           sha256sum Lexica-Android.apk > SHA256.txt
       - name: Publish APK
         env: {GH_TOKEN: "${{ github.token }}"}
-        run: gh release create lexica-android-v1.3 Lexica-Android.apk Lexica-Android.zip SHA256.txt --target "$GITHUB_SHA" --title "Lexica для Android" --notes "Android 8+. В «Своём тесте» можно вводить латынь или чтение русскими буквами. Добавлен таймер марафона. Устанавливается отдельно от 1.2. Словарь и озвучка в комплекте. Модель Latin Whisper загружается отдельно."
+        run: gh release create lexica-android-v1.4 Lexica-Android.apk Lexica-Android.zip SHA256.txt --target "$GITHUB_SHA" --title "Lexica для Android" --notes "Android 8+. Письменный марафон, 88 выражений, история обновлений. Устанавливается отдельно от 1.3."

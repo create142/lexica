@@ -1,7 +1,7 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
 let now=0, saved='', tick, visibility;
 const context=vm.createContext({
-  assert,screen:'marathon',document:{hidden:false,addEventListener:(event,fn)=>visibility=fn},
+  assert,screen:'marathon',document:{hidden:false,addEventListener:(event,fn)=>{if(event==='visibilitychange')visibility=fn}},
   window:{addEventListener(){},confirm:()=>true},performance:{now:()=>now},advance:ms=>{now+=ms;if(tick)tick()},
   localStorage:{getItem:()=>saved,setItem:(key,s)=>saved=s},read:()=>JSON.parse(saved),
   setInterval:fn=>{tick=fn;return 1},clearInterval:()=>{tick=null},hide:()=>visibility(),

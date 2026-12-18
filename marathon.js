@@ -1,7 +1,7 @@
 const marKey='lexica-marathon-v1';
 let marData;
 try{marData=JSON.parse(localStorage.getItem(marKey))||{};}catch{marData={};}
-let marDirection=marData.direction==='lr'?'lr':'rl',marMethod=marData.method==='mic'?'mic':'choice',marInside=false;
+let marDirection=marData.direction==='lr'?'lr':'rl',marMethod=['mic','type'].includes(marData.method)?marData.method:'choice',marInside=false;
 const marSlot=()=>marDirection+'-'+marMethod;
 const marRun=()=>marData[marSlot()];
 const marCurrent=r=>r.review?r.later[0]:r.pending[0];
@@ -79,7 +79,7 @@ const ruExtras={
   3:['право','права'],8:['право народов','перегринское право'],13:['императивные нормы права','принудительное право'],
   14:['писаное и неписаное право'],15:['правосудие','справедливость'],17:['юриспруденция','правоведение'],
   20:['свод гражданского права','кодекс юстиниана'],34:['закон','законы'],43:['уменьшение правоспособности'],
-  47:['отец семейства','домовладыка'],73:['бремя доказательства'],89:['биография','жизнеописание','резюме'],
+  47:['отец семейства','домовладыка'],73:['бремя доказательства'],
   100:['предъяви тело'],106:['договоры должны соблюдаться'],113:['не дважды за одно и то же'],133:['кворум']
 };
 function russianForms(w){
@@ -90,16 +90,49 @@ function matchesRussian(w,said){
   const text=ruClean(said);
   return !!text&&variants.some(v=>ruClean(v)===text);
 }
+function migrateMarathons(){
+  let changed=false;
+  for(const [key,r] of Object.entries(marData)){
+    if(!r?.pending||!r.later)continue;
+    const current=marCurrent(r);
+    if(r.passed+r.helped+r.pending.length+r.later.length===89){
+      if(!r.pending.includes('89')&&!r.later.includes('89')){
+        if(r.hinted.includes('89'))r.helped--;else r.passed--;
+      }
+      for(const prop of ['pending','later','hinted'])r[prop]=r[prop].filter(id=>words.has(id));
+      if(!r.later.length)r.review=false;
+      if(current!==marCurrent(r)){
+        r.phase='ask';r.wrong='';r.text='';r.opts=[];
+      }
+      changed=true;
+    }
+    if(key.endsWith('-choice')&&marCurrent(r)&&(!r.opts.length||r.opts.includes('89'))){
+      const saved=marDirection;
+      marDirection=key.slice(0,2);
+      r.opts=marOptions(r);marDirection=saved;changed=true;
+    }
+  }
+  if(changed)saveMar();
+}
+document.addEventListener('submit',e=>{
+  if(e.target.id!=='mar-form')return;
+  e.preventDefault();
+  const r=marRun(),input=$('mar-input'),value=input.value.trim();
+  if(!value||screen!=='marathon'||!marInside||marMethod!=='type'||r?.phase!=='ask')return;
+  const ok=customMatches(words.get(marCurrent(r)),value,marDirection==='rl');
+  gradeMar(ok,value);
+  if(!ok){$('mar-input').focus();$('mar-input').select();}
+});
 function marPick(label,action,value,selected){return button(label,action,value,'chip '+(selected?'sel':''));}
 function marathonPage(){
   marResume();
   const last=marData.times?.[marSlot()];
-  const r=marRun(),title=head('Марафон','Все 89 выражений в случайном порядке. У каждого из четырёх форматов свой прогресс.')+'<p class="examnote"><strong>Ударение не проверяется.</strong> При голосовом ответе оценивается выражение целиком.</p>';
+  const r=marRun(),title=head('Марафон','Все '+WORDS.length+' выражений в случайном порядке. У каждого из шести форматов свой прогресс.')+'<p class="examnote"><strong>Ударение не проверяется.</strong> При голосовом ответе оценивается выражение целиком.</p>';
   const restart=button('Начать марафон заново','mar-reset','','secondary');
-  const latin=marDirection==='rl',voice=marMethod==='mic';
+  const latin=marDirection==='rl',voice=marMethod==='mic',typed=marMethod==='type';
   if(!marInside||!r){
     const progress=r?r.passed+r.helped:0;
-    return title+`<article class="examcard"><h2>Настройте марафон</h2><p>Направление перевода</p><div class="chips">${marPick('Русский → латынь','mar-dir','rl',latin)}${marPick('Латынь → русский','mar-dir','lr',!latin)}</div><p>Способ ответа</p><div class="chips">${marPick('Варианты ответа','mar-method','choice',!voice)}${marPick('Микрофон','mar-method','mic',voice)}</div><p>Пройдено: ${progress} из ${WORDS.length}${r?.later.length?' · Отложено: '+r.later.length:''}</p>${last?'<p>Последний результат'+(last.partial?' (с обновления)':'')+' · <strong>'+marTime(last.ms)+'</strong></p>':''}${button(r?'Открыть марафон':'Начать марафон','mar-open','','primary','layers')}${r?restart:''}</article>`;
+    return title+`<article class="examcard"><h2>Настройте марафон</h2><p>Направление перевода</p><div class="chips">${marPick('Русский → латынь','mar-dir','rl',latin)}${marPick('Латынь → русский','mar-dir','lr',!latin)}</div><p>Способ ответа</p><div class="chips">${marPick('Варианты ответа','mar-method','choice',marMethod==='choice')}${marPick('Микрофон','mar-method','mic',voice)}${marPick('Письменно','mar-method','type',typed)}</div><p>Пройдено: ${progress} из ${WORDS.length}${r?.later.length?' · Отложено: '+r.later.length:''}</p>${last?'<p>Последний результат'+(last.partial?' (с обновления)':'')+' · <strong>'+marTime(last.ms)+'</strong></p>':''}${button(r?'Открыть марафон':'Начать марафон','mar-open','','primary','layers')}${r?restart:''}</article>`;
   }
   const done=r.passed+r.helped;
   const top=`<article class="examcard"><div class="line"><strong>${latin?'Русский → латынь':'Латынь → русский'}</strong>${button('Форматы','mar-menu','','chip')}</div><p>Пройдено ${done} из ${WORDS.length} · Отложено: ${r.later.length}</p>${meter(done,WORDS.length)}${r.elapsed==null?'':'<p class="line"><span>'+(done===WORDS.length?'Итоговое время':'Время')+(r.partial?' с обновления':'')+'</span><strong role="timer" style="font-variant-numeric:tabular-nums" id="mar-time">'+marTime(r.elapsed)+'</strong></p>'}`;
@@ -108,13 +141,18 @@ function marathonPage(){
   const w=words.get(id),target=latin?'la':'ru';
   let panel='';
   if(r.phase==='correct'||r.phase==='shown'){
-    panel=`<section class="feedback ${r.phase==='correct'?'success':''}"><strong>${r.phase==='correct'?'Верно':'Правильный перевод'}</strong><p>${esc(w[target])}</p>${voice&&r.phase==='correct'&&r.text?'<p>Ваш ответ: '+esc(r.text)+'</p>':''}${latin?button('Послушать','listen',id,'linebutton','sound'):''}</section>${button('Дальше','mar-next','','primary wide')}`;
+    panel=`<section class="feedback ${r.phase==='correct'?'success':''}"><strong>${r.phase==='correct'?'Верно':'Правильный перевод'}</strong><p>${esc(w[target])}</p>${(voice||typed)&&r.phase==='correct'&&r.text?'<p>Ваш ответ: '+esc(r.text)+'</p>':''}${latin?button('Послушать','listen',id,'linebutton','sound'):''}</section>${button('Дальше','mar-next','','primary wide')}`;
   }else{
-    if(!voice)panel='<div class="optlist">'+r.opts.map((v,i)=>`<button class="option ${v===r.wrong?'bad':''}" data-act="mar-answer" data-val="${v}"><span class="tag">${'АБВГ'[i]}</span>${esc(words.get(v)[target])}</button>`).join('')+'</div>';
+    if(typed)panel=`<form id="mar-form">
+      <label for="mar-input"><strong>Ваш ответ</strong></label>
+      <input class="search" id="mar-input" type="text" value="${esc(r.text||'')}" maxlength="400" required autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" style="width:100%;font-size:16px">
+      <p class="audio-note">${latin?'Пишите на латыни или русскими буквами, как слышится. Ударения можно пропустить.':'Введите перевод по-русски. Подойдут и знакомые варианты перевода.'}</p>
+      <button class="primary wide" type="submit">Проверить</button></form>`;
+    else if(!voice)panel='<div class="optlist">'+r.opts.map((v,i)=>`<button class="option ${v===r.wrong?'bad':''}" data-act="mar-answer" data-val="${v}"><span class="tag">${'АБВГ'[i]}</span>${esc(words.get(v)[target])}</button>`).join('')+'</div>';
     else{
       panel=voiceControls();
     }
-    panel+=`<p role="status">${esc((voice?'':examMessage)||((r.wrong||r.text)?'Попробуйте ещё раз.':''))}${r.text?' Распознано: '+esc(r.text):''}</p><div class="actions">${button('Не знаю · показать ответ','mar-hint')}${button('Пропустить','mar-skip')}</div>`;
+    panel+=`<p role="status">${esc((voice?'':examMessage)||((r.wrong||r.text)?'Попробуйте ещё раз.':''))}${voice&&r.text?' Распознано: '+esc(r.text):''}</p><div class="actions">${button('Не знаю · показать ответ','mar-hint')}${button('Пропустить','mar-skip')}</div>`;
   }
   if(r.phase==='ask'&&!r.review&&r.later.length)panel+=button('К пропущенным · '+r.later.length,'mar-review','','linebutton');
   if(r.phase==='ask'&&r.review&&r.pending.length)panel+=button('К основному списку','mar-main','','linebutton');
