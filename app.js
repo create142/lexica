@@ -220,6 +220,20 @@ document.addEventListener('click',e=>{
   if(page==='dict'){filter='all';source='';}
   go(page,true);
 });
+// Keep valid selections and the current position when a course entry is retired.
+for(const key of ['star','weak','seen'])progress[key]=progress[key].filter(id=>words.has(id));
+if(quiz){
+  const ids=quiz.ids, current=ids[quiz.index];
+  quiz.results=quiz.results.filter((_,i)=>words.has(ids[i]));
+  quiz.index=ids.slice(0,quiz.index).filter(id=>words.has(id)).length;
+  quiz.ids=ids.filter(id=>words.has(id));
+  if(quiz.index>=quiz.ids.length)quiz=null;
+  else if(!words.has(current))makeQuestion();
+  else if(quiz.opts?.some(id=>!words.has(id))){
+    quiz.opts=quiz.opts.map(id=>words.has(id)?id:WORDS.find(w=>!quiz.opts.includes(w.id)).id);
+  }
+}
+migrateMarathons();
 openRoute();
 
 const updatesDialog = $('updates');
