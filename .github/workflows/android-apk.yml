@@ -44,4 +44,4 @@ jobs:
           sha256sum Lexica-Android.apk > SHA256.txt
       - name: Publish APK
         env: {GH_TOKEN: "${{ github.token }}"}
-        run: gh release create lexica-android-v1.5 Lexica-Android.apk Lexica-Android.zip SHA256.txt --target "$GITHUB_SHA" --title "Lexica для Android" --notes "Android 8+. Самопроверка с чередованием переводов. 88 пунктов, 93 карточки с озвучкой. Устанавливается отдельно от 1.4."
+        run: gh release create lexica-android-v1.5.1 Lexica-Android.apk Lexica-Android.zip SHA256.txt --target "$GITHUB_SHA" --title "Lexica для Android" --notes "Android 8+. В самопроверке можно добавить выражение в избранное. Устанавливается отдельно от 1.5."
