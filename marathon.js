@@ -76,9 +76,9 @@ function moveMar(r,skip){
 }
 const ruClean=s=>s.toLowerCase().replace(/ё/g,'е').replace(/[^а-яa-z0-9]+/g,' ').trim();
 const ruExtras={
-  3:['право','права'],8:['право народов','перегринское право'],13:['императивные нормы права','принудительное право'],
-  14:['писаное и неписаное право'],15:['правосудие','справедливость'],17:['юриспруденция','правоведение'],
-  20:['свод гражданского права','кодекс юстиниана'],34:['закон','законы'],43:['уменьшение правоспособности'],
+  8:['право народов','перегринское право'],13:['императивные нормы права','принудительное право'],
+  15:['правосудие','справедливость'],17:['юриспруденция','правоведение'],
+  20:['свод гражданского права','кодекс юстиниана'],43:['уменьшение правоспособности'],
   47:['отец семейства','домовладыка'],73:['бремя доказательства'],
   100:['предъяви тело'],106:['договоры должны соблюдаться'],113:['не дважды за одно и то же'],133:['кворум']
 };
@@ -95,18 +95,37 @@ function migrateMarathons(){
   for(const [key,r] of Object.entries(marData)){
     if(!r?.pending||!r.later)continue;
     const current=marCurrent(r);
-    if(r.passed+r.helped+r.pending.length+r.later.length===89){
+    const size=r.passed+r.helped+r.pending.length+r.later.length;
+    if(size===89){
       if(!r.pending.includes('89')&&!r.later.includes('89')){
         if(r.hinted.includes('89'))r.helped--;else r.passed--;
       }
-      for(const prop of ['pending','later','hinted'])r[prop]=r[prop].filter(id=>words.has(id));
+      for(const prop of ['pending','later','hinted'])r[prop]=r[prop].filter(id=>id!=='89');
       if(!r.later.length)r.review=false;
       if(current!==marCurrent(r)){
         r.phase='ask';r.wrong='';r.text='';r.opts=[];
       }
       changed=true;
     }
-    if(key.endsWith('-choice')&&marCurrent(r)&&(!r.opts.length||r.opts.includes('89'))){
+    if(size<WORDS.length){
+      // A completed pair counted as one. Keep that credit and add its second card.
+      const parents=[...new Set(WORDS.filter(w=>w.id.includes('.')).map(w=>w.id.split('.')[0]))];
+      const extra=[];
+      for(const id of parents){
+        const queue=r.later.includes(id)?r.later:r.pending;
+        const pos=queue.indexOf(id);
+        if(pos!==-1)queue[pos]=id+'.1';
+        if(r.hinted.includes(id))r.hinted[r.hinted.indexOf(id)]=id+'.1';
+        extra.push(id+'.2');
+      }
+      for(const id of shuffle(extra)){
+        const start=r.pending.length?1:0;
+        r.pending.splice(start+Math.floor(Math.random()*(r.pending.length+1-start)),0,id);
+      }
+      if(current!==marCurrent(r)){r.phase='ask';r.wrong='';r.text='';r.opts=[];}
+      changed=true;
+    }
+    if(key.endsWith('-choice')&&marCurrent(r)&&(!r.opts.length||r.opts.some(id=>!words.has(id)))){
       const saved=marDirection;
       marDirection=key.slice(0,2);
       r.opts=marOptions(r);marDirection=saved;changed=true;

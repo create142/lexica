@@ -17,6 +17,11 @@ for(const w of WORDS){
   }
 }
 const check=(id,text,expected)=>assert.equal(customMatches(WORDS.find(w=>w.id===String(id)),text,true),expected,text);
+check('36.1','lex retro non agit',false);
+check('14.1','юс нон скриптум',false);
+check('3.2','jura',true);
+check('34.2','lex',false);
+check('101.1','in dubio pro reo',false);
 check(49,'Персона алини юрис',true);
 check(49,'Persona aliēni iuris',true);
 check(49,'персона суи юрис',false);
@@ -28,7 +33,7 @@ check(87,'вето',true);
 check(9,'юс преториум',true);
 check(83,'мала фиде',false);
 check(113,'бис ин идем',false);
-check(36,'лекс ретро нон агит',true);
-check(36,'лекс ретро агит',false);
+check('36.2','лекс ретро нон агит',true);
+check('36.2','лекс ретро агит',false);
 `,context);
 console.log('Latin spelling and Cyrillic reading checks passed');

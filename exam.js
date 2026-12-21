@@ -15,6 +15,10 @@ if(ticket?.deck.includes('89')){
   }
   storeTicket();
 }
+if(ticket?.deck.some(id=>!WORDS.some(w=>w.id===id))){
+  ticket.deck=ticket.deck.map(id=>WORDS.some(w=>w.id===id+'.1')?id+'.1':id);
+  storeTicket();
+}
 function newTicket(){
   stopAudio();closeMic();examMessage='';
   const deck=shuffle(WORDS).slice(0,15).map(w=>w.id);
@@ -54,6 +58,6 @@ function examPage(){
   }else{
     body=voiceControls()+(!capture&&!pendingVoice?button('Не знаю','exam-skip'):'');
   }
-  return head('Устный зачёт')+`<article class="examcard"><div class="line"><strong>Вопрос ${index+1} из ${total}</strong><span>Верно: ${correct} / 5</span></div>${meter(correct,5)}<div class="meta topgap">Скажите на латыни</div><h2>${esc(w.ru)}</h2>${body}<div class="topgap">${button('Начать зачёт заново','exam-reset','','secondary')}</div></article><p class="examnote">${examRules}</p>`;
+  return head('Устный зачёт')+`<article class="examcard"><div class="line"><strong>Вопрос ${index+1} из ${total}</strong><span>Верно: ${correct} / 5</span></div>${meter(correct,5)}<div class="meta topgap">№ ${w.id} · Скажите на латыни</div><h2>${esc(w.ru)}</h2>${body}<div class="topgap">${button('Начать зачёт заново','exam-reset','','secondary')}</div></article><p class="examnote">${examRules}</p>`;
 }
 window.addEventListener('pagehide',leaveExam);
