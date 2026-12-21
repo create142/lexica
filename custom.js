@@ -2,7 +2,7 @@
 const customKey='lexica-custom-1';
 let customPrefs={};
 try{customPrefs=JSON.parse(localStorage.getItem(customKey))||{};}catch{}
-const customIds=new Set(WORDS.filter(w=>Array.isArray(customPrefs.ids)&&customPrefs.ids.includes(w.id)).map(w=>w.id));
+const customIds=new Set(WORDS.filter(w=>Array.isArray(customPrefs.ids)&&(customPrefs.ids.includes(w.id)||customPrefs.ids.includes(w.id.split(".")[0]))).map(w=>w.id));
 let customMode=['mic','type'].includes(customPrefs.mode)?customPrefs.mode:'choice';
 let customLatin=customPrefs.latin!==false, customRun=null, customQuery='', customNative=null;
 function saveCustom(){
@@ -17,7 +17,7 @@ const customAliases={
   25:'в суде|вторая стадия судебного процесса',26:'по праву|юридически|законно',27:'по факту|на деле|фактически',
   30:'по должности|в силу должности|по служебной обязанности',31:'по добру и справедливости',33:'согласно закону',
   35:'закон суров но это закон|закон суров но он закон|суров закон но закон',
-  36:'закон обратной силы не имеет|закон не действует задним числом',
+  '36.2':'закон обратной силы не имеет|закон не действует задним числом',
   37:'позднейший закон отменяет предыдущий|поздний закон отменяет ранний|более поздний закон отменяет более ранний',
   38:'специальный закон отменяет общий|специальная норма отменяет общую',
   39:'с точки зрения будущего закона|с точки зрения закона подлежащего изданию',40:'с точки зрения действующего закона|с точки зрения изданного закона',
@@ -29,7 +29,7 @@ const customAliases={
   75:'поворот к худшему|ухудшение положения',78:'до опыта|доопытно|заранее',80:'в ином месте',81:'родной вуз|родной университет',
   82:'другое я|мое второе я',83:'по доброй совести',84:'по злой совести',86:'верю|убеждения|жизненные принципы',
   87:'запрещаю|запрет|вето',88:'кому выгодно|кому на пользу|кому это выгодно|кому это на пользу',
-  90:'запомни|обрати особое внимание|возьми на заметку',101:'сомнения в пользу обвиняемого|при сомнении в пользу обвиняемого',
+  90:'запомни|обрати особое внимание|возьми на заметку','101.2':'сомнения в пользу обвиняемого|при сомнении в пользу обвиняемого',
   102:'пойман с поличным',104:'способ жизни',106:'договоры надо соблюдать|договоры нужно соблюдать|договоры следует соблюдать|договоры должны исполняться',
   109:'в отношении всех|против всех',113:'нельзя дважды за одно и то же|не дважды за одно',
   115:'дело решено',117:'дело рассматривается судом|на рассмотрении в суде',124:'повод для войны',
@@ -77,7 +77,7 @@ function customMatches(w,text,latin){
 }
 function customFiltered(){
   const q=norm(customQuery.trim());
-  return WORDS.filter(w=>!q||w.refs.includes(q)||norm([w.la,w.say,w.ru].join(' ')).includes(q));
+  return WORDS.filter(w=>!q||w.refs.includes(q)||w.id.split(".")[0]===q||searchIndex.get(w.id).includes(q));
 }
 function customList(){
   return customFiltered().map(w=>'<label class="ct-item"><input type="checkbox" value="'+w.id+'" '+(customIds.has(w.id)?'checked':'')+'><span><b>№ '+w.refs.join(', ')+' · '+esc(hideDictionaryLatin?w.ru:w.la)+'</b>'+(hideDictionaryLatin?'':'<small>'+esc(w.ru)+'</small>')+'</span></label>').join('')||'<p>Ничего не найдено</p>';
@@ -160,7 +160,7 @@ function customPage(){
     if(customMode==='mic')body='<p class="examnote">Проверяется выражение целиком, без оценки ударения.</p>'+voiceControls();
     body+='<div class="actions">'+button('Не знаю · показать ответ','ct-skip')+'</div>';
   }
-  return head('Свой тест')+'<article class="examcard ct"><div class="line"><strong>Вопрос '+(r.index+1)+' из '+r.deck.length+'</strong>'+edit+'</div>'+meter(r.index+Number(!!r.answer),r.deck.length)+'<p class="meta">'+(customLatin?'Переведите на латынь':'Переведите на русский')+'</p><h2>'+esc(customLatin?w.ru:w.la)+'</h2>'+body+'</article>';
+  return head('Свой тест')+'<article class="examcard ct"><div class="line"><strong>Вопрос '+(r.index+1)+' из '+r.deck.length+'</strong>'+edit+'</div>'+meter(r.index+Number(!!r.answer),r.deck.length)+'<p class="meta">№ '+w.id+' · '+(customLatin?'Переведите на латынь':'Переведите на русский')+'</p><h2>'+esc(customLatin?w.ru:w.la)+'</h2>'+body+'</article>';
 }
 function customAction(a,v){
   switch(a){

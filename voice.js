@@ -13,7 +13,7 @@ function latinForms(word) {
     const parts = form.split(/;|\?|, мн\. ч\./).map(s => s.trim()).filter(Boolean);
     for (const part of parts) {
       forms.push(part, part.replace(/\([^)]*\)/g, ''));
-      if (word.id === '9' || word.id === '3') {
+      if (word.id === '9' || word.id.startsWith('3.')) {
         const alias = part.match(/\(([^)]+)\)/);
         if (alias) forms.push(alias[1]);
       }
