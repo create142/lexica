@@ -165,7 +165,7 @@ function soloPage(){
   if(!solo)return title+'<article class="examcard"><h2>На каком языке показывать вопрос?</h2><p>Все '+WORDS.length+' карточки в случайном порядке. Вспомните ответ и откройте его, если хотите свериться.</p><div class="actions">'+button('На русском','solo-start','ru','primary')+button('На латыни','solo-start','la','primary')+'</div></article>';
   const w=solo.deck[solo.i];
   if(!w)return title+'<article class="examcard"><h2>Все карточки пройдены</h2><div class="actions">'+button('Ещё круг','solo-start',solo.lang,'primary')+button('Сменить язык','solo-menu')+'</div></article>';
-  const ru=solo.lang==='ru';
+  const ru=solo.lang==='ru',star=progress.star.includes(w.id);
   if(!solo.translation&&(ru||solo.open)){
     const variants=soloVariants[w.id];
     if(variants){
@@ -175,7 +175,7 @@ function soloPage(){
     }else solo.translation=w.ru;
   }
   return title+'<article class="examcard"><div class="line"><strong>'+(solo.i+1)+' из '+solo.deck.length+'</strong>'+button('Сменить язык','solo-menu','','chip')+'</div>'+meter(solo.i,solo.deck.length)+
-    '<p class="meta">№ '+w.refs.join(', ')+'</p><h2 class="wrap">'+esc(ru?solo.translation:w.la)+'</h2>'+
+    '<div class="line topgap"><span class="meta">№ '+w.refs.join(', ')+'</span>'+button(star?'В избранном':'В избранное','star',w.id,'chip '+(star?'sel':''),'mark')+'</div><h2 class="wrap">'+esc(ru?solo.translation:w.la)+'</h2>'+
     (solo.open?'<section class="feedback" role="status"><strong>'+esc(ru?w.la:solo.translation)+'</strong><p>Как читать · '+esc(w.say)+'</p></section>':button('Показать ответ','solo-show','','primary wide'))+
     '<div class="topgap">'+button('Далее','solo-next','',solo.open?'primary wide':'secondary wide')+'</div></article>';
 }
