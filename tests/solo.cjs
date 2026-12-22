@@ -33,6 +33,30 @@ for(const lang of ['ru','la']){
   assert(soloPage().includes('Все карточки пройдены'));
  }
  assert.equal(seen.size,3);
+ soloAction('solo-mode','all');
+ soloAction('solo-start',lang);
+ const order=solo.deck;
+ for(const w of order){
+  const before=soloPage(),at=solo.i;
+  assert.equal(before.includes(w.ru),lang==='ru');
+  soloAction('solo-show');
+  assert(soloPage().includes(w.ru));
+  if(w.id==='78'){
+   const prev=soloLast[78];
+   soloAction('solo-mode','one');
+   assert(!soloPage().includes(w.ru));
+   const one=solo.translation;
+   soloAction('solo-mode','all');
+   assert(soloPage().includes(w.ru));
+   soloAction('solo-mode','one');
+   assert.equal(solo.translation,one);
+   assert.equal(soloLast[78],(prev+1)%3);
+   assert(solo.open&&solo.deck===order&&solo.i===at);
+   soloAction('solo-mode','all');
+  }
+  soloAction('solo-next');
+ }
+ soloAction('solo-mode','one');
 }
 `,c);
 console.log('Solo practice passed');

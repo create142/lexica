@@ -152,7 +152,18 @@ const soloVariants={
 };
 const soloKey='lexica-solo-variants',soloLast=load(soloKey,{});
 let solo=null;
+const soloModeKey='lexica-solo-full-translation';
+let soloFull=load(soloModeKey,false)===true;
+function soloModePicker(){
+  const pick=(label,value,active)=>'<button type="button" class="chip '+(active?'sel':'')+'" aria-pressed="'+active+'" data-act="solo-mode" data-val="'+value+'">'+label+'</button>';
+  return '<div class="topgap" role="group" aria-label="Как показывать перевод"><div class="chips">'+pick('Один перевод','one',!soloFull)+pick('Все переводы','all',soloFull)+'</div></div>';
+}
 function soloAction(a,v){
+  if(a==='solo-mode'){
+    soloFull=v==='all';
+    try{localStorage.setItem(soloModeKey,JSON.stringify(soloFull));}catch{}
+    render();return;
+  }
   if(a==='solo-menu')solo=null;
   if(a==='solo-start')solo={lang:v,deck:shuffle(WORDS),i:0,open:false};
   if(a==='solo-show'&&solo)solo.open=true;
@@ -162,11 +173,11 @@ function soloAction(a,v){
 }
 function soloPage(){
   const title=head('Самопроверка');
-  if(!solo)return title+'<article class="examcard"><h2>На каком языке показывать вопрос?</h2><p>Все '+WORDS.length+' карточки в случайном порядке. Вспомните ответ и откройте его, если хотите свериться.</p><div class="actions">'+button('На русском','solo-start','ru','primary')+button('На латыни','solo-start','la','primary')+'</div></article>';
+  if(!solo)return title+'<article class="examcard"><h2>Как показывать перевод?</h2>'+soloModePicker()+'<h2 class="topgap">На каком языке показывать вопрос?</h2><p>Все '+WORDS.length+' карточки в случайном порядке. Вспомните ответ и откройте его, если хотите свериться.</p><div class="actions">'+button('На русском','solo-start','ru','primary')+button('На латыни','solo-start','la','primary')+'</div></article>';
   const w=solo.deck[solo.i];
   if(!w)return title+'<article class="examcard"><h2>Все карточки пройдены</h2><div class="actions">'+button('Ещё круг','solo-start',solo.lang,'primary')+button('Сменить язык','solo-menu')+'</div></article>';
   const ru=solo.lang==='ru',star=progress.star.includes(w.id);
-  if(!solo.translation&&(ru||solo.open)){
+  if(!soloFull&&!solo.translation&&(ru||solo.open)){
     const variants=soloVariants[w.id];
     if(variants){
       const index=Number.isInteger(soloLast[w.id])?(soloLast[w.id]+1)%variants.length:Math.floor(Math.random()*variants.length);
@@ -174,9 +185,10 @@ function soloPage(){
       try{localStorage.setItem(soloKey,JSON.stringify(soloLast));}catch{}
     }else solo.translation=w.ru;
   }
-  return title+'<article class="examcard"><div class="line"><strong>'+(solo.i+1)+' из '+solo.deck.length+'</strong>'+button('Сменить язык','solo-menu','','chip')+'</div>'+meter(solo.i,solo.deck.length)+
-    '<div class="line topgap"><span class="meta">№ '+w.refs.join(', ')+'</span>'+button(star?'В избранном':'В избранное','star',w.id,'chip '+(star?'sel':''),'mark')+'</div><h2 class="wrap">'+esc(ru?solo.translation:w.la)+'</h2>'+
-    (solo.open?'<section class="feedback" role="status"><strong>'+esc(ru?w.la:solo.translation)+'</strong><p>Как читать · '+esc(w.say)+'</p></section>':button('Показать ответ','solo-show','','primary wide'))+
+  const translation=soloFull?w.ru:solo.translation;
+  return title+'<article class="examcard"><div class="line"><strong>'+(solo.i+1)+' из '+solo.deck.length+'</strong>'+button('Сменить язык','solo-menu','','chip')+'</div>'+meter(solo.i,solo.deck.length)+soloModePicker()+
+    '<div class="line topgap"><span class="meta">№ '+w.refs.join(', ')+'</span>'+button(star?'В избранном':'В избранное','star',w.id,'chip '+(star?'sel':''),'mark')+'</div><h2 class="wrap">'+esc(ru?translation:w.la)+'</h2>'+
+    (solo.open?'<section class="feedback" role="status"><strong>'+esc(ru?w.la:translation)+'</strong><p>Как читать · '+esc(w.say)+'</p></section>':button('Показать ответ','solo-show','','primary wide'))+
     '<div class="topgap">'+button('Далее','solo-next','',solo.open?'primary wide':'secondary wide')+'</div></article>';
 }
 function training(){return head('Практика','Выберите, что хотите потренировать.')+(quiz?`<div class="mutedbox">${row('Продолжить занятие',modes[quiz.mode][0]+' · '+(quiz.index+1)+' из '+quiz.ids.length,'resume','','quiz')}</div>`:'')+`<div class="rows">${row('Самопроверка','Вспомните ответ и откройте его по желанию','go','solo','layers')}${row('Свой тест','Выберите выражения и способ ответа','go','custom','quiz')}${row('Марафон','Весь словарь · два направления перевода','go','marathon','layers')}${row('Устный зачёт','Случайный билет · ответы в микрофон','go','exam','mic')}${Object.entries(modes).map(([k,m])=>row(m[0],m[1],'mode',k,m[2])).join('')}</div><div class="section">${row('Мои ошибки',progress.weak.length+' на повторение','errors','','mark')}</div>`;}
