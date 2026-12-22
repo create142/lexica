@@ -3,11 +3,11 @@ android {
     namespace 'io.github.create142.lexica'
     compileSdk 35
     defaultConfig {
-        applicationId 'io.github.create142.lexica.solomode'
+        applicationId 'io.github.create142.lexica.mobile'
         minSdk 26
         targetSdk 34
-        versionCode 8
-        versionName '1.5.2'
+        versionCode 9
+        versionName '1.5.3'
     }
 }
 dependencies { implementation 'androidx.webkit:webkit:1.12.1' }
